@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Llamada con IA</title>
+<style>
+  body { background: #121212; color: white; font-family: sans-serif; text-align: center; padding: 40px 20px; }
+  .avatar { width: 120px; height: 120px; background: #7c3aed; border-radius: 50%; margin: 30px auto; display: flex; align-items: center; justify-content: center; font-size: 60px; }
+  h1 { font-size: 24px; }
+  p { color: #aaa; }
+  button { background: #25D366; color: white; border: none; padding: 18px 30px; font-size: 18px; border-radius: 50px; margin-top: 30px; }
+  #texto { margin-top: 20px; background: #222; padding: 15px; border-radius: 15px; min-height: 50px; }
+</style>
+</head>
+<body>
+  <h1>Llamada con IA</h1>
+  <p>Conectado con tu asistente</p>
+  <div class="avatar">🤖</div>
+  <p>Pablo - Hablando...</p>
+  <button onclick="hablar()">🎤 Hablar</button>
+  <div id="texto">Tocá Hablar y empezá a hablar...</div>
+<script>
+  function hablar() {
+    document.getElementById('texto').innerText = "Te estoy escuchando... (Versión 1)";
+  }
+</script>
+</body>
+</html>

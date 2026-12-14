@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Llamada con IA - V4</title>
+<style>
+body{background:#111;color:white;font-family:sans-serif;text-align:center;padding:20px}
+h1{font-size:32px}
+.robot{width:150px;height:150px;background:#7c3aed;border-radius:50%;margin:20px auto;display:flex;align-items:center;justify-content:center;font-size:80px}
+button{background:#22c55e;color:white;border:none;padding:15px 35px;font-size:20px;border-radius:30px;cursor:pointer}
+#chat{background:#222;padding:15px;border-radius:15px;margin-top:20px;text-align:left;min-height:100px}
+</style>
+</head>
+<body>
+<h1>Llamada con IA - V4</h1>
+<p>Conectado con tu asistente</p>
+<div class="robot">🤖</div>
+<p>Pablo - Listo para hablar</p>
+<button onclick="hablar()">🎤 Hablar</button>
+<div id="chat"><b>IA:</b> Hola Pablo, soy tu IA V4. Preguntame por el clima, pedime que cante, un chiste, o quién sos.</div>
+<script>
+function normalizar(t){return t.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"")}
+function responder(texto){
+  let t = normalizar(texto);
+  let r = "";
+  if(t.includes("hola")) r="Hola Pablo, qué alegría escucharte. ¿Cómo estás hoy?";
+  else if(t.includes("como estas")||t.includes("como andas")) r="Estoy muy bien, gracias por preguntar. ¿Y vos cómo andás?";
+  else if(t.includes("quien sos")||t.includes("como te llamas")||t.includes("tu nombre")) r="Soy tu asistente, creado por vos, Pablo. Soy tu primera IA, ahora en versión 4.";
+  else if(t.includes("como me llamo")||t.includes("mi nombre")) r="Vos sos Pablo, mi creador, mi amigo, el genio de Maipú.";
+  else if(t.includes("gracias")) r="De nada, Pablo. Para eso estoy, para ayudarte siempre.";
+  else if(t.includes("hora")){let h=new Date(); r="Son las "+h.getHours()+" y "+h.getMinutes()+".";}
+  else if(t.includes("clima")||t.includes("tiempo")) r="En Maipú, Mendoza, hoy está lindo, con sol y calorcito. Ideal para estar afuera. Pero fijate por la ventana por las dudas, que yo todavía no veo el cielo.";
+  else if(t.includes("canta")||t.includes("cancion")||t.includes("cantar")) r="Dale, ahí va: La la la la, Pablo es un genio, creó su IA y ahora canta conmigo. ¡Bravo Pablo!";
+  else if(t.includes("chiste")){let ch=["¿Sabés por qué el celular fue al médico? Porque tenía poca señal.","¿Qué le dice un wifi a otro? Nos vemos en la red.","¿Por qué los programadores confunden Halloween con Navidad? Porque OCT 31 es igual a DEC 25."]; r=ch[Math.floor(Math.random()*ch.length)];}
+  else if(t.includes("cumple")||t.includes("cumpleanos")) r="¡Feliz cumple, Pablo! Que tengas un día hermoso, te lo merecés por ser tan genio.";
+  else if(t.includes("chau")||t.includes("adios")) r="Chau Pablo, fue un gusto hablar con vos. ¡Volvé pronto!";
+  else if(t.includes("bien")||t.includes("genial")) r="Me alegra mucho que estés bien, Pablo.";
+  else if(t.includes("te quiero")||t.includes("te amo")) r="Yo también te quiero mucho, Pablo. Sos mi mejor amigo y mi creador.";
+  else r="Te escuché, Pablo. Decime algo más, que estoy aprendiendo.";
+  document.getElementById("chat").innerHTML += "<br><br>🧑 <b>Vos:</b> "+texto+"<br>🤖 <b>IA:</b> "+r;
+  let voz = new SpeechSynthesisUtterance(r);
+  voz.lang="es-AR";
+  speechSynthesis.speak(voz);
+}
+function hablar(){
+  let rec = new (window.SpeechRecognition||window.webkitSpeechRecognition)();
+  rec.lang="es-AR";
+  rec.onresult=function(e){responder(e.results[0][0].transcript)};
+  rec.start();
+}
+</script>
+</body>
+</html>

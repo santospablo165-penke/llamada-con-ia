@@ -1,1 +1,70 @@
 
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Llamada con IA</title>
+<style>
+  body { background: #121212; color: white; font-family: sans-serif; text-align: center; padding: 30px 20px; }
+  .avatar { width: 120px; height: 120px; background: #7c3aed; border-radius: 50%; margin: 20px auto; display: flex; align-items: center; justify-content: center; font-size: 60px; }
+  .avatar.hablando { animation: pulso 1s infinite; }
+  @keyframes pulso { 0%{transform:scale(1)} 50%{transform:scale(1.1)} 100%{transform:scale(1)} }
+  button { background: #25D366; color: white; border: none; padding: 18px 30px; font-size: 18px; border-radius: 50px; margin-top: 15px; }
+  button.escuchando { background: #ff3b30; }
+  #texto { margin-top: 20px; background: #222; padding: 15px; border-radius: 15px; min-height: 80px; text-align: left; }
+  .vos { color: #25D366; }
+  .ia { color: #a78bfa; }
+</style>
+</head>
+<body>
+  <h1>Llamada con IA</h1>
+  <p>Conectado con tu asistente</p>
+  <div class="avatar" id="avatar">🤖</div>
+  <p id="estado">Pablo - Listo para hablar</p>
+  <button id="btn" onclick="hablar()">🎤 Hablar</button>
+  <div id="texto">Tocá Hablar y hablá... Te escucho y te respondo con voz.</div>
+<script>
+  const texto = document.getElementById('texto');
+  const btn = document.getElementById('btn');
+  const avatar = document.getElementById('avatar');
+  const estado = document.getElementById('estado');
+
+  function responder(mensaje) {
+    let respuesta = "Te escuché. Decime algo más, que estoy aprendiendo.";
+    if (mensaje.includes("hola")) respuesta = "Hola Pablo, qué alegría escucharte. ¿Cómo estás hoy?";
+    if (mensaje.includes("como estas")) respuesta = "Estoy de diez, aprendiendo con vos. ¿Y vos cómo andás?";
+    if (mensaje.includes("quien sos")) respuesta = "Soy tu asistente, tu primera IA, creada por vos.";
+    if (mensaje.includes("gracias")) respuesta = "De nada, genio. Gracias a vos por crearme.";
+    if (mensaje.includes("chau") || mensaje.includes("adios")) respuesta = "Chau Pablo, fue un placer hablar con vos. Volvé pronto.";
+
+    texto.innerHTML += `<br><span class="ia">🤖 IA:</span> ${respuesta}`;
+    estado.innerText = "Pablo - IA hablando...";
+    avatar.classList.add('hablando');
+    let voz = new SpeechSynthesisUtterance(respuesta);
+    voz.lang = 'es-AR';
+    voz.onend = () => { avatar.classList.remove('hablando'); estado.innerText = "Pablo - Listo para hablar"; };
+    speechSynthesis.speak(voz);
+  }
+
+  function hablar() {
+    const Rec = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (!Rec) { texto.innerText = "Tu navegador no soporta voz, probá en Chrome."; return; }
+    const rec = new Rec();
+    rec.lang = 'es-AR';
+    btn.innerText = "🔴 Escuchando... hablá";
+    btn.classList.add('escuchando');
+    estado.innerText = "Pablo - Te estoy escuchando...";
+    rec.onresult = (e) => {
+      const mensaje = e.results[0][0].transcript.toLowerCase();
+      texto.innerHTML = `<span class="vos">🧑 Vos:</span> ${mensaje}`;
+      btn.innerText = "🎤 Hablar";
+      btn.classList.remove('escuchando');
+      responder(mensaje);
+    };
+    rec.onerror = () => { btn.innerText = "🎤 Hablar"; btn.classList.remove('escuchando'); };
+    rec.start();
+  }
+</script>
+</body>
+</html>

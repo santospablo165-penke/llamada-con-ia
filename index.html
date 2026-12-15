@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Llamada con IA - V18 Mitologia</title>
+<style>
+body{background:#111;color:white;font-family:sans-serif;text-align:center;padding:20px}
+img{width:260px;border-radius:20px;border:3px solid #7c3aed}
+button{background:#22c55e;color:white;border:none;padding:15px 25px;font-size:18px;border-radius:12px;margin:5px}
+#chat{background:#222;padding:15px;border-radius:15px;text-align:left;max-width:500px;margin:15px auto;min-height:150px}
+input{padding:12px;width:80%;border-radius:10px;border:none;font-size:16px}
+</style>
+</head>
+<body>
+<h1>Llamada con IA - V18 Mitologia</h1>
+<img src="robot-vino.jpg">
+<div id="chat"><b>IA:</b> Hola, soy la IA Mitologica. Como te llamas?</div>
+<br>
+<input id="texto" placeholder="Escribi aca: Zeus, Kukulkan, Thor, Anubis...">
+<br><br>
+<button onclick="hablar()">Hablar</button>
+<button onclick="enviar()">Enviar</button>
+<script>
+var nombre="";
+var paso=0;
+var prov="";
+function nombreCompleto(txt){
+var s=txt.toLowerCase().trim();
+s=s.replace("me llamo ","");
+s=s.replace("soy ","");
+s=s.replace("mi nombre es ","");
+if(s.includes("rey arturo")||s.includes("arturo")) return "Rey Arturo";
+if(s.includes("merlin")) return "Merlín";
+if(s.includes("zeus")) return "Zeus";
+if(s.includes("thor")) return "Thor";
+if(s.includes("kukulkan")) return "Kukulkán";
+return s.charAt(0).toUpperCase()+s.slice(1);
+}
+function saber(t){
+var d={
+"zeus":"Zeus es el rey de los dioses griegos. Vive en el Monte Olimpo. Su arma es el rayo. Es padre de Atenea, Apolo y Hercules.",
+"hera":"Hera es la esposa de Zeus y diosa del matrimonio en Grecia.",
+"poseidon":"Poseidon es el dios griego del mar. Tiene un tridente. Hace temblar la tierra.",
+"hades":"Hades es el dios griego del inframundo, del mundo de los muertos.",
+"atenea":"Atenea es la diosa griega de la sabiduria y la guerra. Nacio de la cabeza de Zeus.",
+"apolo":"Apolo es el dios griego del sol, la musica y la poesia.",
+"artemisa":"Artemisa es la diosa griega de la caza y la luna.",
+"ares":"Ares es el dios griego de la guerra.",
+"afrodita":"Afrodita es la diosa griega del amor y la belleza. Nacio de la espuma del mar.",
+"hercules":"Hercules es el heroe griego mas fuerte. Hizo los 12 trabajos, como matar al Leon de Nemea y a la Hidra.",
+"medusa":"Medusa es la mujer con serpientes en la cabeza. Si la mirabas, te convertias en piedra. Perseo la derroto.",
+"perseo":"Perseo es el heroe griego que corto la cabeza de Medusa.",
+"aquiles":"Aquiles es el heroe griego de la guerra de Troya. Solo tenia un punto debil: el talon.",
+"ulises":"Ulises es el heroe griego de la Odisea. Tardo 10 años en volver a casa despues de Troya. Se enfrento al Ciclope y a las Sirenas.",
+"rey arturo":"El Rey Arturo es el rey de Camelot. Saco la espada Excalibur de la piedra. Su mesa era redonda para que nadie sea mas importante.",
+"excalibur":"Excalibur se escribe con X, no Escalibur. Es la espada magica del Rey Arturo. Se la dio la Dama del Lago.",
+"merlin":"Merlin es el mago de Camelot. Ayudo al Rey Arturo. Es el mago mas famoso del mundo.",
+"lancelot":"Lancelot es el caballero mas valiente de la Mesa Redonda del Rey Arturo.",
+"kukulkan":"Kukulkan es el dios serpiente emplumada de los mayas. En Mexico lo llaman Quetzalcoatl. Su templo es Chichen Itza.",
+"quetzalcoatl":"Quetzalcoatl es la Serpiente Emplumada de los aztecas y mayas. Dios del viento y la sabiduria. Lo mismo que Kukulkan.",
+"chac":"Chac es el dios maya de la lluvia. Muy importante porque sin lluvia no hay maiz.",
+"itzamna":"Itzamna es el dios maya creador del cielo y de la escritura.",
+"ixchel":"Ixchel es la diosa maya de la luna, del tejido y de las mujeres.",
+"huitzilopochtli":"Huitzilopochtli es el dios azteca del sol y de la guerra. El mas importante de Tenochtitlan.",
+"tezcatlipoca":"Tezcatlipoca es el dios azteca del espejo humeante, de la noche y de la magia.",
+"tonatiuh":"Tonatiuh es el dios azteca del sol.",
+"viracocha":"Viracocha es el dios creador de los incas. Creo el sol, la luna y a los hombres.",
+"inti":"Inti es el dios inca del sol. El mas importante del Imperio Inca en Cusco.",
+"pachamama":"Pachamama es la Madre Tierra de los incas y de los andinos. La de la ofrenda en agosto.",
+"mama quilla":"Mama Quilla es la diosa inca de la luna, esposa de Inti.",
+"thor":"Thor es el dios nordico del trueno. Tiene el martillo Mjolnir. Es hijo de Odin.",
+"odin":"Odin es el rey de los dioses nordicos. Tiene un solo ojo y dos cuervos.",
+"loki":"Loki es el dios nordico de las mentiras y las travesuras.",
+"freya":"Freya es la diosa nordica del amor y la belleza.",
+"valhalla":"Valhalla es el paraiso nordico, donde van los guerreros valientes despues de morir.",
+"ragnarok":"Ragnarok es el fin del mundo en la mitologia nordica. La batalla final de los dioses.",
+"ra":"Ra es el dios egipcio del sol. Viaja en una barca por el cielo de dia y por el inframundo de noche.",
+"anubis":"Anubis es el dios egipcio con cabeza de chacal. Guia a los muertos y pesa su corazon.",
+"horus":"Horus es el dios egipcio con cabeza de halcon. Hijo de Osiris e Isis.",
+"osiris":"Osiris es el dios egipcio de los muertos y del renacimiento.",
+"isis":"Isis es la diosa egipcia de la magia y la maternidad.",
+"thot":"Thot es el dios egipcio de la sabiduria y la escritura. Tiene cabeza de ibis.",
+"esfinge":"La Esfinge es la criatura egipcia con cuerpo de leon y cara de hombre. Cuida las piramides de Giza.",
+"mitologia maya":"La Mitologia Maya es de Mexico, Guatemala y Honduras. Sus dioses son Kukulkan, Chac e Itzamna. Hicieron el calendario maya y las piramides de Chichen Itza.",
+"mitologia griega":"La Mitologia Griega es de Grecia. Sus dioses viven en el Olimpo: Zeus, Hera, Poseidon, Atenea. Sus heroes son Hercules, Aquiles y Ulises.",
+"mitologia azteca":"La Mitologia Azteca es de Mexico. Sus dioses son Huitzilopochtli, Quetzalcoatl y Tezcatlipoca. Su ciudad era Tenochtitlan.",
+"mitologia inca":"La Mitologia Inca es de Peru y los Andes. Sus dioses son Inti, Viracocha y Pachamama. Su capital era Cusco y su ciudad Machu Picchu.",
+"mitologia nordica":"La Mitologia Nordica es de los vikingos. Sus dioses son Odin, Thor y Loki. Su fin del mundo es el Ragnarok.",
+"mitologia egipcia":"La Mitologia Egipcia es de Egipto. Sus dioses son Ra, Anubis, Horus e Isis. Hicieron las piramides y las momias.",
+"fangio":"Juan Manuel Fangio, 5 veces campeon del mundo de Formula 1, de Balcarce.",
+"san martin":"Jose de San Martin, el Libertador, cruzo los Andes en 1817.",
+"maradona":"Diego Maradona, campeon del mundo en Mexico 86.",
+"messi":"Lionel Messi, campeon del mundo en Qatar 2022."
+};
+for(var k in d){
+if(t.includes(k)) return d[k];
+}
+return "";
+}
+function responder(texto){
+var t=texto.toLowerCase().trim();
+var chat=document.getElementById("chat");
+var resp="";
+var s=saber(t);
+if(paso==0){
+nombre=nombreCompleto(texto);
+paso=1;
+if(s!=""){
+resp="Epa! Te llamas como "+nombre+"! "+s+" De donde sos?";
+}
+else{
+resp="Mucho gusto "+nombre+"! Preguntame de mitologia: Zeus, Kukulkan, Thor, Anubis, Rey Arturo... De donde sos?";
+}
+}
+else if(paso==1){
+prov=texto;
+paso=2;
+resp="Que bueno "+prov+"! Ahora si, preguntame de mitologia. Decime: Quien es Zeus? Quien es Kukulkan? Quien es Thor?";
+}
+else if(s!=""){
+resp="Obvio que se, "+nombre+"! "+s+" Preguntame otro!";
+}
+else if(t.includes("sabes")||t.includes("quien es")||t.includes("que es")){
+resp="Ese no lo tengo en mi libro de mitologia todavia, "+nombre+". Decime vos quien es y yo lo aprendo. Pero si me preguntas de Zeus, Thor, Kukulkan, Anubis, Rey Arturo o Excalibur, ese si lo se!";
+}
+else if(t.includes("sos argentina")){
+resp="Si, "+nombre+"! Yo soy argentina, de Mendoza!";
+}
+else if(t.includes("chiste")){
+resp="Que le dice una uva a otra? No me pises!";
+}
+else{
+resp="No te entendi bien, "+nombre+". Pero preguntame: Quien es Zeus? Quien es Kukulkan? Quien es Thor? Quien es Anubis?";
+}
+chat.innerHTML+="<br><br><b>Vos:</b> "+texto+"<br><b>IA:</b> "+resp;
+var voz=new SpeechSynthesisUtterance(resp);
+voz.lang="es-AR";
+speechSynthesis.speak(voz);
+}
+function enviar(){
+var i=document.getElementById("texto");
+if(i.value.trim()=="")return;
+responder(i.value);
+i.value="";
+}
+document.getElementById("texto").addEventListener("keydown",function(e){
+if(e.key=="Enter"){enviar();}
+});
+function hablar(){
+var r=new (window.SpeechRecognition||window.webkitSpeechRecognition)();
+r.lang="es-AR";
+r.onresult=function(e){responder(e.results[0][0].transcript);};
+r.start();
+}
+</script>
+</body>
+</html>

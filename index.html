@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Llamada con IA - V15</title>
+<style>
+body{background:#111;color:white;font-family:sans-serif;text-align:center;padding:20px}
+img{width:260px;border-radius:20px;border:3px solid #7c3aed}
+button{background:#22c55e;color:white;border:none;padding:15px 25px;font-size:18px;border-radius:12px;margin:5px}
+#chat{background:#222;padding:15px;border-radius:15px;text-align:left;max-width:500px;margin:15px auto;min-height:120px}
+input{padding:12px;width:80%;border-radius:10px;border:none;font-size:16px}
+</style>
+</head>
+<body>
+<h1>Llamada con IA - V15</h1>
+<img src="robot-vino.jpg">
+<div id="chat"><b>IA:</b> Hola, como te llamas?</div>
+<br>
+<input id="texto" placeholder="Escribi aca...">
+<br><br>
+<button onclick="hablar()">Hablar</button>
+<button onclick="enviar()">Enviar</button>
+<script>
+var nombre="";
+var paso=0;
+var ultima="";
+var prov="";
+function primerNombre(txt){
+var p=txt.trim().split(" ");
+return p[0].charAt(0).toUpperCase()+p[0].slice(1).toLowerCase();
+}
+function corregir(txt){
+var s=txt.toLowerCase().trim();
+s=s.replace("soy de ","");
+s=s.replace("de ","");
+if(s.includes("vicuña")||s.includes("vicuna")||s.includes("maquena")||s.includes("mackenna")) return "Vicuña Mackenna";
+if(s.includes("balcarce")) return "Balcarce";
+if(s.includes("purmamarca")) return "Purmamarca";
+if(s.includes("bariloche")) return "Bariloche";
+return s.charAt(0).toUpperCase()+s.slice(1);
+}
+function dondeEs(lugar){
+var l=lugar.toLowerCase();
+if(l.includes("vicuña")||l.includes("mackenna")) return "Córdoba, cerca de Río Cuarto";
+if(l.includes("balcarce")) return "Buenos Aires";
+if(l.includes("purmamarca")) return "Jujuy";
+if(l.includes("bariloche")) return "Río Negro";
+if(l.includes("tupungato")||l.includes("maipu")) return "Mendoza";
+if(l.includes("iguazu")) return "Misiones";
+return "";
+}
+function quienEs(t){
+if(t.includes("fangio")) return "Juan Manuel Fangio! El Chueco de Balcarce! 5 veces campeon del mundo de Formula 1! 1951, 1954, 1955, 1956 y 1957! El mejor piloto de la historia, capo!";
+if(t.includes("san martin")) return "Jose de San Martin! El Libertador! Cruzo los Andes en 1817 y libero Chile y Peru! El Padre de la Patria!";
+if(t.includes("belgrano")) return "Manuel Belgrano! El que creo la Bandera Argentina el 27 de febrero de 1812 en Rosario! Un genio!";
+if(t.includes("maradona")) return "Diego Armando Maradona! El Diez! El mejor de la historia! Campeon del mundo en Mexico 86 con la Mano de Dios y el Gol del Siglo! De Villa Fiorito!";
+if(t.includes("messi")) return "Lionel Messi! El GOAT de Rosario! Campeon del mundo en Qatar 2022! 8 Balones de Oro! El mejor del mundo!";
+if(t.includes("favaloro")) return "Rene Favaloro! El medico argentino que invento el bypass! Un genio que salvo millones de vidas!";
+if(t.includes("güemes")||t.includes("guemes")) return "Martin Miguel de Guemes! El heroe de Salta! Defendio el norte de los realistas!";
+if(t.includes("sarmiento")) return "Domingo Faustino Sarmiento! El Padre del Aula! El que hizo las escuelas en Argentina!";
+return "";
+}
+function responder(texto){
+var t=texto.toLowerCase().trim();
+var chat=document.getElementById("chat");
+var resp="";
+var q=quienEs(t);
+if(paso==0){
+nombre=primerNombre(texto);
+if(q!=""){
+paso=1;
+resp="Epa! Te llamas como "+q+" De donde sos, "+nombre+"?";
+}
+else{
+paso=1;
+resp="Mucho gusto "+nombre+", de donde sos?";
+}
+}
+else if(paso==1){
+paso=2;
+prov=corregir(texto);
+var d=dondeEs(prov);
+if(d!=""){
+resp="Ah! Vos sos de "+prov+"! Y yo se que es de "+d+", "+nombre+"! Y ojo que se escribe Mackenna con CK, eh!";
+}
+else{
+resp="Que bueno "+prov+"! De que equipo sos?";
+}
+ultima="equipo";
+}
+else if(t.includes("sabes quien es")||t.includes("quien es")||q!=""){
+if(q!=""){
+resp="Obvio que se, "+nombre+"! "+q;
+}
+else{
+resp="Mmm, "+nombre+", ese no lo tengo todavia. Contame vos quien es que lo aprendo!";
+}
+}
+else if(t.includes("sabes de donde")||t.includes("de donde es")||t.includes("donde queda")){
+var d=dondeEs(prov);
+if(d!=""){
+resp="Obvio que se, "+nombre+"! "+prov+" es de "+d+"! Y se escribe Vicuña Mackenna con CK!";
+}
+else{
+resp="Mmm, "+nombre+", "+prov+" no lo tengo todavia.";
+}
+}
+else if(t.includes("no te interesa")){
+resp="Si que me interesa, "+nombre+"! Contame mas de "+prov+"!";
+}
+else if(t.includes("ja-pon")){
+resp="Jajaja! Ja-pon! Muy bueno, "+nombre+"!";
+}
+else if(t.includes("chiste")){
+resp="Que le dice una uva a otra? No me pises!";
+}
+else if(t.includes("gimnasia")){
+resp="Aguante el Lobo Jujeno!";
+}
+else if(t.includes("boca")){
+resp="Aguante Boca!";
+}
+else if(t.includes("river")){
+resp="Aguante River!";
+}
+else if(t.includes("vino")){
+resp="Salud! El Malbec es mi favorito.";
+}
+else{
+resp="Te entiendo "+nombre+". Contame mas de "+prov+" o preguntame quien es Fangio, San Martin, Maradona o Messi.";
+}
+chat.innerHTML+="<br><br><b>Vos:</b> "+texto+"<br><b>IA:</b> "+resp;
+var voz=new SpeechSynthesisUtterance(resp);
+voz.lang="es-AR";
+speechSynthesis.speak(voz);
+}
+function enviar(){
+var i=document.getElementById("texto");
+if(i.value.trim()=="")return;
+responder(i.value);
+i.value="";
+}
+document.getElementById("texto").addEventListener("keydown",function(e){
+if(e.key=="Enter"){enviar();}
+});
+function hablar(){
+var r=new (window.SpeechRecognition||window.webkitSpeechRecognition)();
+r.lang="es-AR";
+r.onresult=function(e){responder(e.results[0][0].transcript);};
+r.start();
+}
+</script>
+</body>
+</html>

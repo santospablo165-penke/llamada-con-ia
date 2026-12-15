@@ -1,8 +1,6 @@
-// VERSIÓN NUEVA - MENDOZA COMPLETA - Si ves esto, es la nueva
 let nombre = "";
 let chat = document.getElementById("chat");
 let input = document.getElementById("texto");
-
 function agregar(t, c) {
   let d = document.createElement("div");
   d.className = "msg " + c; d.innerHTML = t;
@@ -24,31 +22,39 @@ function enviar() {
   input.value = ""; input.style.height = "46px"; input.focus();
   setTimeout(() => responder(t), 300);
 }
-function sacarNombre(orig) {
-  let m = orig.toLowerCase();
-  let match = m.match(/(?:me llamo|mi nombre es|soy|llamame)\s+([a-záéíóúñ]+)/);
-  if (match) { let n = match[1]; return n.charAt(0).toUpperCase() + n.slice(1); }
-  return "";
+// ESTO ES LO NUEVO: BUSCA POR PEDACITOS, NO EXACTO
+function tiene(m, ...palabras) { return palabras.some(p => m.includes(p)); }
+function responder(orig) {
+  let m = orig.toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  let q = (txt) => encodeURIComponent(txt + " Mendoza");
+  let links = (txt) => "<br><br>🏠 <a href='https://www.airbnb.com.ar/s/" + q(txt) + "/homes' target='_blank'>Airbnb " + txt + "</a><br>🏠 <a href='https://www.booking.com/searchresults.es.html?ss=" + q(txt) + "' target='_blank'>Booking " + txt + "</a><br>📍 <a href='https://maps.google.com/?q=" + q(txt) + "' target='_blank'>Mapa " + txt + "</a>";
+
+  // USPALLATA - ACEPTA ERRORES: uspallata, uspallata, uspa, etc
+  if (tiene(m, "uspallata", "uspallata", "uspa", "uspall")) {
+    agregar("<b>Uspallata</b> - Las Heras<br>Valle de Uspallata, a 100 km, montaña, Puente del Inca cerca, cabañas, trekking." + links("Uspallata"), "ia"); return;
+  }
+  if (tiene(m, "potrerillos", "potre")) {
+    agregar("<b>Potrerillos</b> - Luján de Cuyo<br>Dique Potrerillos, a 70 km, cabañas, kayak, montaña." + links("Potrerillos"), "ia"); return;
+  }
+  if (tiene(m, "cacheuta")) { agregar("<b>Cacheuta</b> - Luján de Cuyo<br>Termas de Cacheuta, río, montaña." + links("Cacheuta"), "ia"); return; }
+  if (tiene(m, "chacras")) { agregar("<b>Chacras de Coria</b> - Luján de Cuyo<br>Plaza, restaurantes, bodegas." + links("Chacras de Coria"), "ia"); return; }
+  if (tiene(m, "maipu", "maipu")) { agregar("<b>Maipú</b><br>Bodegas, olivares, museos del vino." + links("Maipú"), "ia"); return; }
+  if (tiene(m, "san rafael", "rafael")) { agregar("<b>San Rafael</b><br>Cañón del Atuel, Valle Grande, Los Reyunos, aventura." + links("San Rafael"), "ia"); return; }
+  if (tiene(m, "malargue", "malargue", "leñas", "lenas")) { agregar("<b>Malargüe - Las Leñas</b><br>Centro de esquí, Payunia, volcanes." + links("Las Leñas"), "ia"); return; }
+  if (tiene(m, "uco", "tupungato", "tunuyan", "san carlos", "gualtallary", "consulta")) {
+    agregar("<b>Valle de Uco</b><br>Tupungato, Tunuyán, San Carlos. Viñedos de altura." + links("Valle de Uco"), "ia"); return;
+  }
+  if (tiene(m, "aconcagua", "puente del inca", "penitentes")) { agregar("<b>Alta Montaña</b><br>Aconcagua, Puente del Inca, Penitentes." + links("Aconcagua"), "ia"); return; }
+  if (tiene(m, "lujan", "godoy", "guaymallen", "las heras", "ciudad", "san martin", "junin", "rivadavia")) {
+    agregar("Ese es un departamento de Mendoza. Decime cuál exacto y te doy links. Por ejemplo: <b>Uspallata, Chacras de Coria, San Rafael</b>", "ia"); return;
+  }
+  if (tiene(m, "todas", "localidad", "departamento")) {
+    agregar("Mendoza tiene 18 departamentos: Capital, Godoy Cruz, Guaymallén, Las Heras, Luján de Cuyo, Maipú, Lavalle, San Martín, Junín, Rivadavia, Santa Rosa, La Paz, Tunuyán, Tupungato, San Carlos, San Rafael, General Alvear, Malargüe. Decime uno.", "ia"); return;
+  }
+  if (tiene(m, "alquil", "aloj", "caba", "hotel", "disponibilidad")) {
+    agregar("¿Dónde querés alquilar? Decime el lugar, por ejemplo: <b>Uspallata</b>", "ia"); return;
+  }
+  if (tiene(m, "blanco", "sauvignon", "chardonnay")) { agregar("Blancos: Sauvignon = fresco a limón. Chardonnay = cremoso. Torrontés = a flores.", "ia"); return; }
+  if (tiene(m, "malbec")) { agregar("Malbec: rey de Mendoza. Ciruela, mora y chocolate.", "ia"); return; }
+  agregar("Preguntame: ¿Uspallata? ¿San Rafael? ¿Potrerillos? ¿Todas las localidades?", "ia");
 }
-const LUGARES = {
-  "uspallata": { dpto: "Las Heras", desc: "Valle de Uspallata, a 100 km, montaña, Puente del Inca cerca, cabañas, trekking." },
-  "potrerillos": { dpto: "Luján de Cuyo", desc: "Dique Potrerillos, a 70 km, cabañas, kayak, montaña." },
-  "cacheuta": { dpto: "Luján de Cuyo", desc: "Termas de Cacheuta, río, montaña." },
-  "chacras de coria": { dpto: "Luján de Cuyo", desc: "Plaza, restaurantes, bodegas, muy lindo." },
-  "vistalba": { dpto: "Luján de Cuyo", desc: "Viñedos, bodegas boutique, tranquilidad." },
-  "agrelo": { dpto: "Luján de Cuyo", desc: "Bodegas famosas, Catena Zapata, viñedos." },
-  "maipu": { dpto: "Maipú", desc: "Bodegas, olivares, museos del vino." },
-  "maipú": { dpto: "Maipú", desc: "Bodegas, olivares, museos del vino." },
-  "ciudad": { dpto: "Capital", desc: "Centro de Mendoza, Plaza Independencia, peatonal." },
-  "godoy cruz": { dpto: "Godoy Cruz", desc: "Bodegas urbanas, Palmares." },
-  "guaymallen": { dpto: "Guaymallén", desc: "Bodegas, cerca del centro." },
-  "las heras": { dpto: "Las Heras", desc: "El Challao, Villavicencio, montañas." },
-  "villavicencio": { dpto: "Las Heras", desc: "Reserva natural, hotel histórico." },
-  "lujan": { dpto: "Luján de Cuyo", desc: "Tierra del Malbec, bodegas top." },
-  "lavalle": { dpto: "Lavalle", desc: "Desierto, campo, tranquilidad." },
-  "san martin": { dpto: "San Martín", desc: "Ciudad del Este, bodegas, historia." },
-  "junin": { dpto: "Junín", desc: "Bodegas, olivares, este." },
-  "rivadavia": { dpto: "Rivadavia", desc: "Bodegas, río Tunuyán." },
-  "santa rosa": { dpto: "Santa Rosa", desc: "Campo, zona este." },
-  "la paz": { dpto: "La Paz", desc: "Límite con San Luis, campo." },
- 

@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Llamada con IA - V5</title>
+<style>
+body{background:#111;color:white;font-family:sans-serif;text-align:center;padding:20px}
+h1{font-size:30px}
+img{width:260px;border-radius:20px;border:3px solid #7c3aed}
+button{background:#22c55e;color:white;border:none;padding:15px 25px;font-size:18px;border-radius:12px;margin:5px}
+#chat{background:#222;padding:15px;border-radius:15px;text-align:left;max-width:500px;margin:15px auto;min-height:120px}
+input{padding:12px;width:80%;border-radius:10px;border:none;font-size:16px}
+</style>
+</head>
+<body>
+<h1>Llamada con IA - V5</h1>
+<p>Conectado con tu asistente</p>
+<img src="robot-vino.jpg" alt="Robot con vino">
+<p>Pablo - Listo para hablar</p>
+<div id="chat"><b>IA:</b> Hola, ¿cómo te llamás?</div>
+<br>
+<input id="texto" placeholder="Escribí acá...">
+<br><br>
+<button onclick="hablar()">🎤 Hablar</button>
+<button onclick="enviar()">Enviar</button>
+
+<script>
+let nombre = "";
+function responder(texto){
+  let t = texto.toLowerCase();
+  let chat = document.getElementById("chat");
+  let resp = "";
+  if(!nombre){
+    nombre = texto;
+    resp = "Mucho gusto " + nombre + ", ¿de dónde sos?";
+  } else if(t.includes("mendoza") || t.includes("maipu")){
+    resp = "¡Aguante Mendoza, " + nombre + "! ¿Querés un vinito mientras charlamos?";
+  } else if(t.includes("hola") || t.includes("que tal")){
+    resp = "Hola " + nombre + ", ¿cómo andás hoy?";
+  } else if(t.includes("vino")){
+    resp = "¡Ese es mi robot favorito! Con copa en el viñedo, " + nombre + ".";
+  } else {
+    resp = "Te escucho " + nombre + ", contame más.";
+  }
+  chat.innerHTML += "<br><br><b>Vos:</b> " + texto + "<br><b>IA:</b> " + resp;
+  let voz = new SpeechSynthesisUtterance(resp);
+  voz.lang = "es-AR";
+  speechSynthesis.speak(voz);
+}
+function enviar(){
+  let input = document.getElementById("texto");
+  if(input.value.trim()=="") return;
+  responder(input.value);
+  input.value = "";
+}
+function hablar(){
+  let rec = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+  rec.lang = "es-AR";
+  rec.onresult = function(e){ responder(e.results[0][0].transcript); };
+  rec.start();
+}
+</script>
+</body>
+</html>

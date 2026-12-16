@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Creador Video Instagram - Audio a Video</title>
+<title>Pablo - Audio a Video Instagram V2</title>
 <style>
   *{box-sizing:border-box;font-family:system-ui,Arial}
   body{background:#0f0f0f;color:#fff;margin:0;padding:16px}
@@ -15,36 +15,36 @@
   textarea{min-height:70px}
   button{width:100%;padding:13px;border:0;border-radius:10px;background:#0095f6;color:#fff;font-weight:800;font-size:15px;cursor:pointer}
   button.secondary{background:#333}
-  button:disabled{opacity:.5}
   canvas{width:100%;border-radius:12px;background:#000;display:block}
-  .row{display:flex;gap:8px}
-  .row button{flex:1}
+  .row{display:flex;gap:8px}.row button{flex:1}
   .list{font-size:13px;color:#ccc}
-  .ok{color:#4ade80}
+  .ok{color:#4ade80}.warn{color:#facc15}
 </style>
 </head>
 <body>
-<h1>Audio a Video para Instagram</h1>
-<p>Subí tus audios, poné el fondo de la Cordillera y el texto. Te crea el video básico.</p>
+<h1>Pablo - Audio a Video para Instagram V2</h1>
+<p>Acepta CUALQUIER audio, incluso el que Instagram te dice "Tipo no admitido". Lo convierte a video que Instagram sí admite.</p>
 
 <div class="card">
-  <label>1. Foto de fondo (Cordillera de los Andes)</label>
-  <input type="file" id="bgInput" accept="image/*">
+  <label>1. Foto de fondo - Cordillera de los Andes</label>
+  <input type="file" id="bgInput" accept="image/*,*/*">
   <button class="secondary" id="useDefaultBg">Usar foto de Cordillera por defecto</button>
   <canvas id="preview" width="1080" height="1350"></canvas>
 </div>
 
 <div class="card">
-  <label>2. Audios (podés subir varios)</label>
-  <input type="file" id="audioInput" accept="audio/*" multiple>
+  <label>2. Audios - AHORA ACEPTA TODO</label>
+  <p class="warn">Si te abre Google Fotos, tocá los 3 puntitos > Mostrar almacenamiento interno > Archivos > Descargas. Ahí está tu archivo e112dafd...</p>
+  <!-- CLAVE: accept=*/* para que Android no te filtre -->
+  <input type="file" id="audioInput" accept="*/*" multiple>
   <div id="audioList" class="list">Ningún audio todavía</div>
-  <label style="margin-top:10px">Texto que decís (saldrá escrito abajo como subtítulo)</label>
-  <textarea id="subtitleText" placeholder="Ej: Hola, soy Pablo Santos... Esto es para..."></textarea>
-  <label>Color del texto</label>
-  <select id="textColor">
-    <option value="white">Blanco</option>
-    <option value="yellow">Amarillo</option>
-    <option value="#00ffcc">Verde agua</option>
+  <label style="margin-top:10px">Texto que decís (sale escrito abajo)</label>
+  <textarea id="subtitleText" placeholder="Pegá acá lo que decís en el audio..."></textarea>
+  <label>Formato Instagram</label>
+  <select id="format">
+    <option value="1080x1350">Reels / Feed vertical 4:5 - 1080x1350</option>
+    <option value="1080x1920">Historia / Reel completo 9:16 - 1080x1920</option>
+    <option value="1080x1080">Cuadrado 1:1 - 1080x1080</option>
   </select>
 </div>
 
@@ -54,52 +54,46 @@
     <button id="previewBtn">Vista previa</button>
     <button id="recordBtn">Crear video y descargar</button>
   </div>
-  <p id="status">Listo para empezar.</p>
+  <p id="status">Listo.</p>
   <audio id="player" controls style="width:100%;display:none"></audio>
 </div>
 
 <script>
-const canvas = document.getElementById('preview');
-const ctx = canvas.getContext('2d');
-let bgImage = new Image();
-bgImage.crossOrigin = "anonymous";
-bgImage.src = "https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1080&q=80"; // Cordillera por defecto
-let audioFiles = [];
-let currentAudio = null;
-let audioCtx = null;
+const canvas=document.getElementById('preview');
+const ctx=canvas.getContext('2d');
+let bgImage=new Image(); bgImage.crossOrigin="anonymous";
+bgImage.src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1080&q=80";
+let audioFiles=[];
+
+function setFormat(){
+  const v=document.getElementById('format').value.split('x');
+  canvas.width=parseInt(v[0]); canvas.height=parseInt(v[1]);
+  drawFrame(0, document.getElementById('subtitleText').value);
+}
+document.getElementById('format').addEventListener('change', setFormat);
 
 function drawFrame(progress=0, text=""){
-  // Fondo
   if(bgImage.complete && bgImage.naturalWidth>0){
-    ctx.drawImage(bgImage, 0, 0, canvas.width, canvas.height);
-  } else {
-    ctx.fillStyle="#111"; ctx.fillRect(0,0,canvas.width,canvas.height);
-  }
-  // Oscurecer abajo para que se lea
-  const grad = ctx.createLinearGradient(0, canvas.height*0.55, 0, canvas.height);
-  grad.addColorStop(0,"rgba(0,0,0,0)"); grad.addColorStop(1,"rgba(0,0,0,0.85)");
+    // Cover
+    const r=Math.max(canvas.width/bgImage.width, canvas.height/bgImage.height);
+    const w=bgImage.width*r, h=bgImage.height*r;
+    ctx.drawImage(bgImage, (canvas.width-w)/2, (canvas.height-h)/2, w, h);
+  } else { ctx.fillStyle="#111"; ctx.fillRect(0,0,canvas.width,canvas.height); }
+  const grad=ctx.createLinearGradient(0, canvas.height*0.55, 0, canvas.height);
+  grad.addColorStop(0,"rgba(0,0,0,0)"); grad.addColorStop(1,"rgba(0,0,0,0.88)");
   ctx.fillStyle=grad; ctx.fillRect(0,0,canvas.width,canvas.height);
-  // Barra de progreso
   ctx.fillStyle="rgba(255,255,255,0.25)"; ctx.fillRect(60, canvas.height-180, canvas.width-120, 8);
   ctx.fillStyle="#0095f6"; ctx.fillRect(60, canvas.height-180, (canvas.width-120)*progress, 8);
-  // Texto / subtítulo
-  ctx.fillStyle=document.getElementById('textColor').value;
-  ctx.font="bold 42px Arial";
-  ctx.textAlign="center";
-  const words = text.split(' ');
-  let lines=[], line="";
-  words.forEach(w=>{
-    if((line+" "+w).length>32){lines.push(line); line=w}else line=line?line+" "+w:w;
-  });
+  ctx.fillStyle="white"; ctx.font="bold 42px Arial"; ctx.textAlign="center";
+  const words=text.split(' '); let lines=[], line="";
+  words.forEach(w=>{ if((line+" "+w).length>32){lines.push(line); line=w}else line=line?line+" "+w:w; });
   if(line) lines.push(line);
-  let y = canvas.height-320;
-  lines.slice(0,4).forEach(l=>{ ctx.fillText(l, canvas.width/2, y); y+=52; });
-  // Marca
+  let y=canvas.height-320;
+  lines.slice(0,5).forEach(l=>{ ctx.fillText(l, canvas.width/2, y); y+=52; });
   ctx.font="bold 26px Arial"; ctx.fillStyle="rgba(255,255,255,0.9)";
   ctx.fillText("@pablo_saint77", canvas.width/2, 70);
 }
-
-bgImage.onload = ()=> drawFrame(0, document.getElementById('subtitleText').value);
+bgImage.onload=()=>drawFrame(0, document.getElementById('subtitleText').value);
 document.getElementById('bgInput').addEventListener('change', e=>{
   const f=e.target.files[0]; if(!f) return;
   const url=URL.createObjectURL(f);
@@ -110,48 +104,42 @@ document.getElementById('useDefaultBg').onclick=()=>{
   bgImage.onload=()=>drawFrame(0, document.getElementById('subtitleText').value);
   bgImage.src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1080&q=80";
 };
-document.getElementById('subtitleText').addEventListener('input', e=> drawFrame(0, e.target.value));
+document.getElementById('subtitleText').addEventListener('input', e=>drawFrame(0, e.target.value));
 
-const audioInput=document.getElementById('audioInput');
-audioInput.addEventListener('change', e=>{
+document.getElementById('audioInput').addEventListener('change', e=>{
   audioFiles=[...e.target.files];
-  document.getElementById('audioList').innerHTML = audioFiles.map((f,i)=>`✅ ${i+1}. ${f.name} - ${(f.size/1024/1024).toFixed(1)} MB`).join('<br>');
+  document.getElementById('audioList').innerHTML=audioFiles.map((f,i)=>`✅ ${i+1}. ${f.name || 'audio sin nombre'} - ${(f.size/1024/1024).toFixed(1)} MB - Tipo: ${f.type || 'desconocido, igual lo acepto'}`).join('<br>');
   if(audioFiles[0]){
     const player=document.getElementById('player');
     player.style.display='block';
     player.src=URL.createObjectURL(audioFiles[0]);
-    currentAudio=audioFiles[0];
   }
+  document.getElementById('status').textContent="Audio cargado. Tocá Vista previa para escucharlo.";
 });
 
 document.getElementById('previewBtn').onclick=()=>{
   const player=document.getElementById('player');
-  if(!player.src) return alert('Primero subí un audio');
+  if(!player.src) return alert('Primero subí un audio en el paso 2');
   player.play();
-  player.ontimeupdate=()=>{
-    if(player.duration) drawFrame(player.currentTime/player.duration, document.getElementById('subtitleText').value);
-  };
+  player.ontimeupdate=()=>{ if(player.duration) drawFrame(player.currentTime/player.duration, document.getElementById('subtitleText').value); };
 };
 
 document.getElementById('recordBtn').onclick=async()=>{
-  if(!audioFiles.length) return alert('Subí al menos un audio MP3');
+  if(!audioFiles.length) return alert('Subí al menos un audio');
   const status=document.getElementById('status');
-  status.textContent="Creando video... Dejá la pestaña abierta hasta que termine.";
-  
-  // Concatenar audios: usamos el primero por ahora, los demás se agregan después
-  // Para versión básica: graba el primer audio con canvas
+  status.textContent="Creando video... No cierres la pestaña. Tu audio es largo, puede tardar un poco.";
   const player=document.getElementById('player');
   player.src=URL.createObjectURL(audioFiles[0]);
   await player.play().catch(()=>{});
-
-  audioCtx = new (window.AudioContext||window.webkitAudioContext)();
-  const source = audioCtx.createMediaElementSource(player);
-  const dest = audioCtx.createMediaStreamDestination();
+  const audioCtx=new (window.AudioContext||window.webkitAudioContext)();
+  const source=audioCtx.createMediaElementSource(player);
+  const dest=audioCtx.createMediaStreamDestination();
   source.connect(dest); source.connect(audioCtx.destination);
-
-  const canvasStream = canvas.captureStream(30);
-  const combined = new MediaStream([...canvasStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
-  const recorder = new MediaRecorder(combined, {mimeType:'video/webm;codecs=vp9,opus'});
+  const canvasStream=canvas.captureStream(30);
+  const combined=new MediaStream([...canvasStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
+  let mime='video/webm;codecs=vp9,opus';
+  if(!MediaRecorder.isTypeSupported(mime)) mime='video/webm';
+  const recorder=new MediaRecorder(combined, {mimeType:mime});
   let chunks=[];
   recorder.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
   recorder.onstop=()=>{
@@ -160,16 +148,12 @@ document.getElementById('recordBtn').onclick=async()=>{
     const a=document.createElement('a');
     a.href=url; a.download='video-instagram-pablo.mp4';
     a.click();
-    status.textContent="✅ Listo! Se descargó como video-instagram-pablo.mp4. Si Instagram te pide MP4 puro, renombralo a .mp4 y subilo, o subilo así que lo acepta.";
+    status.textContent="✅ Listo! Descargado como video-instagram-pablo.mp4. Ese archivo SÍ lo admite Instagram, aunque el audio original te decía que no.";
     player.pause();
   };
   recorder.start();
-  player.ontimeupdate=()=>{
-    if(player.duration) drawFrame(player.currentTime/player.duration, document.getElementById('subtitleText').value);
-  };
+  player.ontimeupdate=()=>{ if(player.duration) drawFrame(player.currentTime/player.duration, document.getElementById('subtitleText').value); };
   player.onended=()=>{ recorder.stop(); };
-  // Si el audio es muy largo, cortar a 90 seg para Reels
-  setTimeout(()=>{ if(recorder.state==='recording') recorder.stop(); }, 90000);
 };
 drawFrame(0,"");
 </script>

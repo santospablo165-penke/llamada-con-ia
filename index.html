@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dividir Audio - Pablo</title>
+<title>Dividir Audio Bien - Pablo</title>
 <style>
 *{box-sizing:border-box;font-family:system-ui,Arial}
 body{background:#0f0f0f;color:#fff;padding:16px;margin:0}
@@ -12,196 +12,110 @@ p{color:#aaa;font-size:13px;line-height:1.4}
 .card{background:#1c1c1c;border-radius:14px;padding:14px;margin-top:12px}
 button{width:100%;padding:14px;border:0;border-radius:10px;background:#0095f6;color:#fff;font-weight:800;font-size:15px;margin-top:8px}
 button:disabled{background:#444;color:#999}
-button.sec{background:#333}
-input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;font-size:15px;margin-top:8px}
-textarea{width:100%;min-height:200px;background:#111;color:#fff;border:1px solid #333;border-radius:10px;padding:10px;font-size:15px;line-height:1.6}
+input{width:100%;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;font-size:15px;margin-top:8px}
 .bar{height:18px;background:#333;border-radius:99px;overflow:hidden;margin-top:10px}
 .fill{height:100%;width:0%;background:#0095f6;transition:width .3s}
-.ok{color:#4ade80}.warn{color:#facc15}
 .part{background:#111;border:1px solid #333;border-radius:10px;padding:10px;margin-top:8px}
 .part a{color:#4ade80;font-weight:700}
+.ok{color:#4ade80}.warn{color:#facc15}
+audio{width:100%;margin-top:6px}
 </style>
 </head>
 <body>
-<h1>Dividir Audio Largo - Pablo</h1>
-<p>Subí tu audio, decime en cuántas partes lo querés, y te lo divide en silencio y te arma el texto.</p>
+<h1>Dividir Audio - Sonido Normal</h1>
+<p>Ahora sí con tu voz normal, no como león. Sin transcribir adentro del celu, solo divide.</p>
 
 <div class="card">
 <b>1. Subí tu audio</b>
 <input type="file" id="file" accept=".mp3,.wav,.m4a,.ogg,audio/*">
-<p id="fileInfo" class="warn">Ningún archivo. Usá el 01PabloSantos-dario.mp3</p>
+<p id="fileInfo" class="warn">Ningún archivo</p>
 <p id="duracion"></p>
 </div>
 
 <div class="card">
 <b>2. ¿En cuántas partes?</b>
-<label>Ejemplo: tu audio dividido en 5 partes</label>
 <input type="number" id="partes" value="5" min="2" max="20">
-<label>O por minutos cada parte (dejá en 0 si usás partes)</label>
-<input type="number" id="minutos" value="0" min="0" max="30" placeholder="0 = usar cantidad de partes">
-<p>Si ponés 5 partes, te hace Parte 1, 2, 3, 4, 5.<br>Si ponés 3 minutos por parte, te hace partes de 3 minutos.</p>
-<button id="dividirBtn" disabled>✂️ DIVIDIR EN SILENCIO</button>
+<button id="dividirBtn" disabled>✂️ DIVIDIR EN SILENCIO - SONIDO NORMAL</button>
 <div class="bar"><div class="fill" id="fill"></div></div>
 <p id="pct">0% - Esperando</p>
-<p id="status">No se escucha nada, todo en silencio.</p>
+<p id="status">No se escucha nada al dividir.</p>
 </div>
 
 <div class="card">
-<b>3. Partes de audio para descargar</b>
-<div id="listaPartes"><p style="color:#888">Acá van a aparecer tus partes para bajarlas.</p></div>
+<b>3. Partes para escuchar y descargar</b>
+<div id="lista"><p style="color:#888">Acá van a aparecer tus partes con tu voz normal.</p></div>
 </div>
 
-<div class="card">
-<b>4. Texto de todo junto</b>
-<textarea id="out" placeholder="Acá va a aparecer el texto de cada parte, una abajo de la otra..."></textarea>
-<button id="transcribirBtn" class="sec" disabled>📝 TRANSCRIBIR PARTE POR PARTE (en silencio)</button>
-<button id="dlTxtBtn" class="sec" disabled>⬇ DESCARGAR Archivotxt1.txt</button>
-<button id="copyBtn" class="sec" disabled>📋 Copiar texto para pegármelo a mí</button>
-</div>
-
-<script type="module">
-import { pipeline, env } from "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2";
-env.allowLocalModels = false;
-
-let file=null, audioBuffer=null, partesAudio=[];
+<script>
+let file=null;
 const $=id=>document.getElementById(id);
 function setP(p,l){ p=Math.max(0,Math.min(100,Math.round(p))); $('fill').style.width=p+"%"; $('pct').textContent=p+"% - "+l; }
 
+// ESTE ERA EL ERROR: antes ponía 16000 fijo, ahora usa la velocidad real de tu audio
 function bufferToWav(buffer){
-  const numCh = 1;
-  const sampleRate = 16000;
-  // Resample a 16000 si hace falta ya viene hecho en el decode, acá solo encode
-  const data = buffer.getChannelData(0);
-  const wavBuffer = new ArrayBuffer(44 + data.length*2);
+  const sampleRate = buffer.sampleRate; // <-- AHORA USA TU VELOCIDAD REAL, 44100, no 16000
+  const numCh = buffer.numberOfChannels;
+  const dataL = buffer.getChannelData(0);
+  const dataR = numCh>1 ? buffer.getChannelData(1) : null;
+  const wavBuffer = new ArrayBuffer(44 + dataL.length*2*numCh);
   const view = new DataView(wavBuffer);
-  function writeStr(off,str){ for(let i=0;i<str.length;i++) view.setUint8(off+i, str.charCodeAt(i)); }
-  writeStr(0,'RIFF'); view.setUint32(4,36+data.length*2,true); writeStr(8,'WAVE');
-  writeStr(12,'fmt '); view.setUint32(16,16,true); view.setUint16(20,1,true); view.setUint16(22,numCh,true);
-  view.setUint32(24,sampleRate,true); view.setUint32(28,sampleRate*2,true); view.setUint16(32,2,true); view.setUint16(34,16,true);
-  writeStr(36,'data'); view.setUint32(40,data.length*2,true);
-  let offset=44;
-  for(let i=0;i<data.length;i++){ let s=Math.max(-1,Math.min(1,data[i])); view.setInt16(offset, s<0?s*0x8000:s*0x7FFF, true); offset+=2; }
+  function wStr(o,s){ for(let i=0;i<s.length;i++) view.setUint8(o+i,s.charCodeAt(i)); }
+  wStr(0,'RIFF'); view.setUint32(4,36+dataL.length*2*numCh,true); wStr(8,'WAVE');
+  wStr(12,'fmt '); view.setUint32(16,16,true); view.setUint16(20,1,true); view.setUint16(22,numCh,true);
+  view.setUint32(24,sampleRate,true); view.setUint32(28,sampleRate*2*numCh,true); view.setUint16(32,2*numCh,true); view.setUint16(34,16,true);
+  wStr(36,'data'); view.setUint32(40,dataL.length*2*numCh,true);
+  let off=44;
+  for(let i=0;i<dataL.length;i++){
+    let s1=Math.max(-1,Math.min(1,dataL[i])); view.setInt16(off, s1<0?s1*0x8000:s1*0x7FFF, true); off+=2;
+    if(dataR){ let s2=Math.max(-1,Math.min(1,dataR[i])); view.setInt16(off, s2<0?s2*0x8000:s2*0x7FFF, true); off+=2; }
+  }
   return new Blob([view],{type:'audio/wav'});
 }
 
 $('file').addEventListener('change', async e=>{
   file=e.target.files[0]; if(!file) return;
-  $('fileInfo').textContent="✅ Cargado: "+file.name+" - "+(file.size/1024/1024).toFixed(1)+" MB";
+  $('fileInfo').textContent="✅ Cargado: "+file.name;
   $('fileInfo').className="ok";
-  $('dividirBtn').disabled=false;
-  setP(1,"Listo");
-  // Mostrar duración sin reproducir
+  $('dividirBtn').disabled=false; setP(1,"Listo");
   try{
     const tmp=new (window.AudioContext||window.webkitAudioContext)();
-    const buf=await file.arrayBuffer();
-    const ab=await tmp.decodeAudioData(buf);
+    const ab=await tmp.decodeAudioData(await file.arrayBuffer());
     await tmp.close();
-    const mins=(ab.duration/60).toFixed(1);
-    $('duracion').textContent="⏱ Duración: "+Math.floor(ab.duration/60)+" min "+Math.floor(ab.duration%60)+" seg ("+mins+" min). Si lo dividís en 5, cada parte es de ~"+(ab.duration/5/60).toFixed(1)+" min.";
-  }catch(err){ $('duracion').textContent="No pude leer la duración, igual podés dividirlo."; }
+    $('duracion').textContent=`⏱ Duración: ${Math.floor(ab.duration/60)} min ${Math.floor(ab.duration%60)} seg - Velocidad original: ${ab.sampleRate}Hz - Ahora la respeto, no la cambio.`;
+  }catch(err){}
 });
 
 $('dividirBtn').onclick=async()=>{
   if(!file) return;
-  $('dividirBtn').disabled=true;
-  setP(2,"Leyendo audio en silencio...");
-  $('status').textContent="Leyendo tu audio sin reproducirlo...";
+  $('dividirBtn').disabled=true; $('lista').innerHTML="";
+  setP(5,"Leyendo audio...");
+  $('status').textContent="Leyendo en silencio...";
   try{
     const tmp=new (window.AudioContext||window.webkitAudioContext)();
-    const buf=await file.arrayBuffer();
-    audioBuffer=await tmp.decodeAudioData(buf);
+    const audioBuffer=await tmp.decodeAudioData(await file.arrayBuffer());
     await tmp.close();
-
-    const totalDur = audioBuffer.duration;
-    let numPartes = parseInt($('partes').value)||5;
-    let minsPorParte = parseInt($('minutos').value)||0;
-    if(minsPorParte>0){ numPartes = Math.ceil(totalDur/(minsPorParte*60)); $('partes').value=numPartes; }
-
-    const samplesPorParte = Math.floor(audioBuffer.length / numPartes);
-    partesAudio=[]; $('listaPartes').innerHTML="";
-
+    const numPartes=parseInt($('partes').value)||5;
+    const porParte=Math.floor(audioBuffer.length/numPartes);
     for(let i=0;i<numPartes;i++){
-      const start = i*samplesPorParte;
-      const end = (i===numPartes-1) ? audioBuffer.length : (i+1)*samplesPorParte;
-      const len = end-start;
-      // Crear buffer de esa parte
-      const ctx = new OfflineAudioContext(1, len, audioBuffer.sampleRate);
-      const partBuf = ctx.createBuffer(1, len, audioBuffer.sampleRate);
-      const srcData = audioBuffer.getChannelData(0).slice(start,end);
-      // Si es stereo, mezclar
-      if(audioBuffer.numberOfChannels>1){
-        const c2 = audioBuffer.getChannelData(1).slice(start,end);
-        for(let j=0;j<len;j++) srcData[j]=(srcData[j]+c2[j])/2;
+      const start=i*porParte; const end=(i===numPartes-1)?audioBuffer.length:(i+1)*porParte;
+      const len=end-start;
+      const ctx=new OfflineAudioContext(audioBuffer.numberOfChannels, len, audioBuffer.sampleRate);
+      const partBuf=ctx.createBuffer(audioBuffer.numberOfChannels, len, audioBuffer.sampleRate);
+      for(let ch=0;ch<audioBuffer.numberOfChannels;ch++){
+        partBuf.copyToChannel(audioBuffer.getChannelData(ch).slice(start,end), ch);
       }
-      partBuf.copyToChannel(srcData,0);
-
-      const wavBlob = bufferToWav(partBuf);
-      const url = URL.createObjectURL(wavBlob);
-      partesAudio.push({index:i+1, buffer: partBuf, url, blob: wavBlob, startSec: start/audioBuffer.sampleRate});
-
-      const p = 5 + ((i+1)/numPartes)*40;
-      setP(p, `Dividiendo parte ${i+1} de ${numPartes}...`);
-
+      const blob=bufferToWav(partBuf);
+      const url=URL.createObjectURL(blob);
+      setP(10+((i+1)/numPartes)*85, `Dividiendo parte ${i+1} de ${numPartes}...`);
       const div=document.createElement('div'); div.className='part';
-      div.innerHTML=`<b>Parte ${i+1} de ${numPartes}</b> - ${Math.floor(len/audioBuffer.sampleRate/60)} min ${Math.floor((len/audioBuffer.sampleRate)%60)} seg<br><a href="${url}" download="Parte${i+1}-${file.name.replace(/\.[^/.]+$/,'')}.wav">⬇ Descargar Parte ${i+1} en audio</a>`;
-      $('listaPartes').appendChild(div);
+      div.innerHTML=`<b>Parte ${i+1} de ${numPartes}</b> - ${Math.floor(len/audioBuffer.sampleRate/60)} min ${Math.floor((len/audioBuffer.sampleRate)%60)} seg - Voz normal<br><audio controls src="${url}"></audio><br><a href="${url}" download="Parte${i+1}-${file.name.replace(/\.[^/.]+$/,'')}.wav">⬇ Descargar Parte ${i+1}</a>`;
+      $('lista').appendChild(div);
     }
-    setP(50,"Dividido. Ya podés bajar cada parte o transcribir todo.");
-    $('status').textContent=`✅ Dividido en ${numPartes} partes. Ahora podés bajar cada audio por separado o transcribir todo junto.`;
-    $('transcribirBtn').disabled=false;
+    setP(100,"Listo");
+    $('status').textContent="✅ Listo. Escuchá la Parte 1 acá mismo, ya no es león, es tu voz.";
     $('dividirBtn').disabled=false;
-  }catch(err){
-    $('status').textContent="Error al dividir: "+err.message;
-    $('dividirBtn').disabled=false;
-  }
+  }catch(err){ $('status').textContent="Error: "+err.message; $('dividirBtn').disabled=false; }
 };
-
-$('transcribirBtn').onclick=async()=>{
-  if(!partesAudio.length) return;
-  $('transcribirBtn').disabled=true;
-  let all="";
-  try{
-    setP(52,"Bajando modelo Whisper...");
-    $('status').textContent="Bajando modelo la primera vez, después transcribe parte por parte...";
-    const transcriber = await pipeline('automatic-speech-recognition','Xenova/whisper-tiny',{
-      progress_callback:(d)=>{ if(d.status==='progress'&&d.total){ setP(52+(d.progress/d.total)*8,"Bajando modelo..."); } }
-    });
-    for(let i=0;i<partesAudio.length;i++){
-      const part = partesAudio[i];
-      setP(60+((i+1)/partesAudio.length)*35, `Transcribiendo parte ${i+1} de ${partesAudio.length}...`);
-      $('status').textContent=`Transcribiendo parte ${i+1} de ${partesAudio.length} en silencio... No minimices Chrome.`;
-      // Convertir a 16kHz para whisper
-      let data = part.buffer.getChannelData(0);
-      if(part.buffer.sampleRate!==16000){
-        const off=new OfflineAudioContext(1, Math.floor(data.length*16000/part.buffer.sampleRate), 16000);
-        const src=off.createBufferSource(); src.buffer=part.buffer; src.connect(off.destination); src.start();
-        const ren=await off.startRendering(); data=ren.getChannelData(0);
-      }
-      // Transcribir en sub-pedazos de 30 seg dentro de la parte para que no se trabe
-      const CH=16000*30; const totalSub=Math.ceil(data.length/CH); let txtPart="";
-      for(let j=0;j<totalSub;j++){
-        const chunk=data.slice(j*CH,(j+1)*CH);
-        const r=await transcriber(chunk,{language:'spanish',task:'transcribe',chunk_length_s:30,stride_length_s:5});
-        if(r.text) txtPart+=r.text.trim()+" ";
-      }
-      all+=`--- PARTE ${i+1} ---\n${txtPart.trim()}\n\n`;
-      $('out').value=all;
-      localStorage.setItem('pablo_texto_dividido', all);
-    }
-    setP(100,"Completado");
-    $('status').textContent="✅ Listo todo. Descargá Archivotxt1.txt";
-    $('dlTxtBtn').disabled=false; $('copyBtn').disabled=false;
-  }catch(err){ $('status').textContent="Error transcribiendo: "+err.message; }
-  $('transcribirBtn').disabled=false;
-};
-
-$('dlTxtBtn').onclick=()=>{
-  const txt=$('out').value; if(!txt) return;
-  const blob=new Blob([txt],{type:'text/plain;charset=utf-8'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download="Archivotxt1.txt"; document.body.appendChild(a); a.click(); a.remove();
-  $('status').textContent="✅ Descargado como Archivotxt1.txt en Descargas";
-};
-$('copyBtn').onclick=()=>{ $('out').select(); document.execCommand('copy'); $('status').textContent="✅ Copiado. Pegámelo acá."; };
 </script>
 </body>
 </html>

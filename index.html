@@ -3,159 +3,164 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Pablo - Audio a Video Instagram V2</title>
+<title>Audio a Texto Silencioso - Pablo</title>
 <style>
-  *{box-sizing:border-box;font-family:system-ui,Arial}
-  body{background:#0f0f0f;color:#fff;margin:0;padding:16px}
-  h1{font-size:20px;margin:0 0 4px}
-  p{color:#aaa;font-size:13px;margin:0 0 16px}
-  .card{background:#1c1c1c;border-radius:14px;padding:14px;margin-bottom:12px}
-  label{font-weight:700;font-size:14px;display:block;margin-bottom:6px}
-  input,textarea,select{width:100%;padding:10px;border-radius:8px;border:1px solid #333;background:#111;color:#fff;margin-bottom:8px}
-  textarea{min-height:70px}
-  button{width:100%;padding:13px;border:0;border-radius:10px;background:#0095f6;color:#fff;font-weight:800;font-size:15px;cursor:pointer}
-  button.secondary{background:#333}
-  canvas{width:100%;border-radius:12px;background:#000;display:block}
-  .row{display:flex;gap:8px}.row button{flex:1}
-  .list{font-size:13px;color:#ccc}
-  .ok{color:#4ade80}.warn{color:#facc15}
+*{box-sizing:border-box;font-family:system-ui,Arial}
+body{background:#0f0f0f;color:#fff;padding:16px;margin:0}
+h1{font-size:19px;margin:0}
+p{color:#aaa;font-size:13px;line-height:1.4}
+.card{background:#1c1c1c;border-radius:14px;padding:14px;margin-top:12px}
+button{width:100%;padding:14px;border:0;border-radius:10px;background:#0095f6;color:#fff;font-weight:800;font-size:15px;margin-top:8px}
+button:disabled{background:#444;color:#999}
+button.sec{background:#333}
+textarea{width:100%;min-height:240px;background:#111;color:#fff;border:1px solid #333;border-radius:10px;padding:10px;font-size:15px;line-height:1.6}
+.bar{height:18px;background:#333;border-radius:99px;overflow:hidden;margin-top:10px}
+.fill{height:100%;width:0%;background:#0095f6;transition:width .3s}
+.ok{color:#4ade80}.warn{color:#facc15}
+input[type=file]{width:100%;margin-top:8px}
+small{color:#888}
 </style>
 </head>
 <body>
-<h1>Pablo - Audio a Video para Instagram V2</h1>
-<p>Acepta CUALQUIER audio, incluso el que Instagram te dice "Tipo no admitido". Lo convierte a video que Instagram sí admite.</p>
+<h1>Audio a Texto - Sin Sonido</h1>
+<p>Subí el MP3. La página lo lee en silencio, no lo reproduce. Te muestra el progreso de 1% a 100% y te descarga el texto como <b>Archivotxt1.txt</b></p>
 
 <div class="card">
-  <label>1. Foto de fondo - Cordillera de los Andes</label>
-  <input type="file" id="bgInput" accept="image/*,*/*">
-  <button class="secondary" id="useDefaultBg">Usar foto de Cordillera por defecto</button>
-  <canvas id="preview" width="1080" height="1350"></canvas>
+<b>1. Subí tu MP3</b>
+<input type="file" id="file" accept=".mp3,.wav,.m4a,.ogg,audio/*">
+<p id="fileInfo" class="warn">Ningún archivo. Usá el 02PabloSantos-dario.mp3</p>
 </div>
 
 <div class="card">
-  <label>2. Audios - AHORA ACEPTA TODO</label>
-  <p class="warn">Si te abre Google Fotos, tocá los 3 puntitos > Mostrar almacenamiento interno > Archivos > Descargas. Ahí está tu archivo e112dafd...</p>
-  <!-- CLAVE: accept=*/* para que Android no te filtre -->
-  <input type="file" id="audioInput" accept="*/*" multiple>
-  <div id="audioList" class="list">Ningún audio todavía</div>
-  <label style="margin-top:10px">Texto que decís (sale escrito abajo)</label>
-  <textarea id="subtitleText" placeholder="Pegá acá lo que decís en el audio..."></textarea>
-  <label>Formato Instagram</label>
-  <select id="format">
-    <option value="1080x1350">Reels / Feed vertical 4:5 - 1080x1350</option>
-    <option value="1080x1920">Historia / Reel completo 9:16 - 1080x1920</option>
-    <option value="1080x1080">Cuadrado 1:1 - 1080x1080</option>
-  </select>
+<b>2. Transcribir en silencio</b>
+<button id="startBtn" disabled>TRANSCRIBIR EN SILENCIO</button>
+<div class="bar"><div class="fill" id="fill"></div></div>
+<p id="pct">0% - Esperando archivo</p>
+<p id="status">Primera vez: baja el modelo Whisper (~75MB). Puede tardar unos minutos. Después va más rápido.</p>
+<textarea id="out" placeholder="Acá va a aparecer el texto..."></textarea>
+<button id="dlBtn" class="sec" disabled>⬇ DESCARGAR Archivotxt1.txt</button>
+<button id="copyBtn" class="sec" disabled>📋 Copiar texto para pegármelo a mí</button>
+<small>El archivo se llama por defecto Archivotxt1.txt. Si ya existe uno, el celu lo guarda como Archivotxt1 (1).txt</small>
 </div>
 
-<div class="card">
-  <label>3. Crear video</label>
-  <div class="row">
-    <button id="previewBtn">Vista previa</button>
-    <button id="recordBtn">Crear video y descargar</button>
-  </div>
-  <p id="status">Listo.</p>
-  <audio id="player" controls style="width:100%;display:none"></audio>
-</div>
+<script type="module">
+import { pipeline, env } from "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2";
+env.allowLocalModels = false;
 
-<script>
-const canvas=document.getElementById('preview');
-const ctx=canvas.getContext('2d');
-let bgImage=new Image(); bgImage.crossOrigin="anonymous";
-bgImage.src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1080&q=80";
-let audioFiles=[];
+let file = null;
+let textResult = "";
+const fileInput = document.getElementById('file');
+const startBtn = document.getElementById('startBtn');
+const dlBtn = document.getElementById('dlBtn');
+const copyBtn = document.getElementById('copyBtn');
+const fill = document.getElementById('fill');
+const pctEl = document.getElementById('pct');
+const statusEl = document.getElementById('status');
+const outEl = document.getElementById('out');
 
-function setFormat(){
-  const v=document.getElementById('format').value.split('x');
-  canvas.width=parseInt(v[0]); canvas.height=parseInt(v[1]);
-  drawFrame(0, document.getElementById('subtitleText').value);
+function setProgress(p, label){
+  p = Math.max(0, Math.min(100, Math.round(p)));
+  fill.style.width = p + "%";
+  pctEl.textContent = p + "% - " + label;
 }
-document.getElementById('format').addEventListener('change', setFormat);
 
-function drawFrame(progress=0, text=""){
-  if(bgImage.complete && bgImage.naturalWidth>0){
-    // Cover
-    const r=Math.max(canvas.width/bgImage.width, canvas.height/bgImage.height);
-    const w=bgImage.width*r, h=bgImage.height*r;
-    ctx.drawImage(bgImage, (canvas.width-w)/2, (canvas.height-h)/2, w, h);
-  } else { ctx.fillStyle="#111"; ctx.fillRect(0,0,canvas.width,canvas.height); }
-  const grad=ctx.createLinearGradient(0, canvas.height*0.55, 0, canvas.height);
-  grad.addColorStop(0,"rgba(0,0,0,0)"); grad.addColorStop(1,"rgba(0,0,0,0.88)");
-  ctx.fillStyle=grad; ctx.fillRect(0,0,canvas.width,canvas.height);
-  ctx.fillStyle="rgba(255,255,255,0.25)"; ctx.fillRect(60, canvas.height-180, canvas.width-120, 8);
-  ctx.fillStyle="#0095f6"; ctx.fillRect(60, canvas.height-180, (canvas.width-120)*progress, 8);
-  ctx.fillStyle="white"; ctx.font="bold 42px Arial"; ctx.textAlign="center";
-  const words=text.split(' '); let lines=[], line="";
-  words.forEach(w=>{ if((line+" "+w).length>32){lines.push(line); line=w}else line=line?line+" "+w:w; });
-  if(line) lines.push(line);
-  let y=canvas.height-320;
-  lines.slice(0,5).forEach(l=>{ ctx.fillText(l, canvas.width/2, y); y+=52; });
-  ctx.font="bold 26px Arial"; ctx.fillStyle="rgba(255,255,255,0.9)";
-  ctx.fillText("@pablo_saint77", canvas.width/2, 70);
-}
-bgImage.onload=()=>drawFrame(0, document.getElementById('subtitleText').value);
-document.getElementById('bgInput').addEventListener('change', e=>{
-  const f=e.target.files[0]; if(!f) return;
-  const url=URL.createObjectURL(f);
-  bgImage=new Image(); bgImage.onload=()=>drawFrame(0, document.getElementById('subtitleText').value); bgImage.src=url;
+fileInput.addEventListener('change', e=>{
+  file = e.target.files[0];
+  if(!file) return;
+  document.getElementById('fileInfo').textContent = "✅ Cargado: " + file.name + " - " + (file.size/1024/1024).toFixed(1) + " MB";
+  document.getElementById('fileInfo').className = "ok";
+  startBtn.disabled = false;
+  setProgress(1, "Listo para empezar");
 });
-document.getElementById('useDefaultBg').onclick=()=>{
-  bgImage=new Image(); bgImage.crossOrigin="anonymous";
-  bgImage.onload=()=>drawFrame(0, document.getElementById('subtitleText').value);
-  bgImage.src="https://images.unsplash.com/photo-1506905925346-21bda4d32df4?w=1080&q=80";
-};
-document.getElementById('subtitleText').addEventListener('input', e=>drawFrame(0, e.target.value));
 
-document.getElementById('audioInput').addEventListener('change', e=>{
-  audioFiles=[...e.target.files];
-  document.getElementById('audioList').innerHTML=audioFiles.map((f,i)=>`✅ ${i+1}. ${f.name || 'audio sin nombre'} - ${(f.size/1024/1024).toFixed(1)} MB - Tipo: ${f.type || 'desconocido, igual lo acepto'}`).join('<br>');
-  if(audioFiles[0]){
-    const player=document.getElementById('player');
-    player.style.display='block';
-    player.src=URL.createObjectURL(audioFiles[0]);
+startBtn.onclick = async ()=>{
+  if(!file) return;
+  startBtn.disabled = true;
+  textResult = "";
+  outEl.value = "";
+  dlBtn.disabled = true; copyBtn.disabled = true;
+
+  try{
+    setProgress(2, "Bajando modelo Whisper...");
+    statusEl.textContent = "Bajando modelo la primera vez, no cierres la página...";
+
+    const transcriber = await pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny', {
+      progress_callback: (data)=>{
+        if(data.status === 'progress' && data.total){
+          const p = 2 + (data.progress / data.total) * 20;
+          setProgress(p, "Bajando modelo... " + Math.round(data.progress/1024/1024) + "MB");
+        }
+      }
+    });
+
+    setProgress(25, "Leyendo audio en silencio...");
+    statusEl.textContent = "Decodificando tu MP3 sin reproducirlo...";
+
+    const arrayBuffer = await file.arrayBuffer();
+    const audioCtx = new (window.AudioContext || window.webkitAudioContext)({sampleRate: 16000});
+    const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer.slice(0));
+    // Mezclar a mono 16kHz
+    let channelData = audioBuffer.getChannelData(0);
+    if(audioBuffer.numberOfChannels > 1){
+      const ch1 = audioBuffer.getChannelData(1);
+      const mixed = new Float32Array(channelData.length);
+      for(let i=0;i<channelData.length;i++) mixed[i]=(channelData[i]+ch1[i])/2;
+      channelData = mixed;
+    }
+    // Resample si hace falta (simple)
+    if(audioBuffer.sampleRate !== 16000){
+      const ratio = audioBuffer.sampleRate / 16000;
+      const newLen = Math.floor(channelData.length / ratio);
+      const resampled = new Float32Array(newLen);
+      for(let i=0;i<newLen;i++) resampled[i]=channelData[Math.floor(i*ratio)];
+      channelData = resampled;
+    }
+    await audioCtx.close();
+
+    // Transcribir en pedazos de 30 segundos para no trabarse
+    const CHUNK = 16000 * 30;
+    let allText = "";
+    const totalChunks = Math.ceil(channelData.length / CHUNK);
+
+    for(let i=0;i<totalChunks;i++){
+      const chunk = channelData.slice(i*CHUNK, (i+1)*CHUNK);
+      const p = 25 + ((i+1)/totalChunks)*70;
+      setProgress(p, `Transcribiendo parte ${i+1} de ${totalChunks}...`);
+      statusEl.textContent = `Transcribiendo en silencio, parte ${i+1} de ${totalChunks}... No cierres.`;
+
+      const result = await transcriber(chunk, { language: 'spanish', task: 'transcribe', chunk_length_s: 30, stride_length_s: 5 });
+      if(result.text) allText += result.text.trim() + " ";
+      outEl.value = allText;
+    }
+
+    textResult = allText.trim();
+    outEl.value = textResult;
+    setProgress(100, "Completado");
+    statusEl.textContent = "✅ Listo. Ya podés descargar Archivotxt1.txt o copiarlo.";
+    dlBtn.disabled = false; copyBtn.disabled = false; startBtn.disabled = false;
+
+  }catch(err){
+    console.error(err);
+    statusEl.textContent = "Error: " + err.message + " - Probá en Chrome, con internet, y con el MP3 02PabloSantos-dario.mp3";
+    setProgress(0, "Error");
+    startBtn.disabled = false;
   }
-  document.getElementById('status').textContent="Audio cargado. Tocá Vista previa para escucharlo.";
-});
-
-document.getElementById('previewBtn').onclick=()=>{
-  const player=document.getElementById('player');
-  if(!player.src) return alert('Primero subí un audio en el paso 2');
-  player.play();
-  player.ontimeupdate=()=>{ if(player.duration) drawFrame(player.currentTime/player.duration, document.getElementById('subtitleText').value); };
 };
 
-document.getElementById('recordBtn').onclick=async()=>{
-  if(!audioFiles.length) return alert('Subí al menos un audio');
-  const status=document.getElementById('status');
-  status.textContent="Creando video... No cierres la pestaña. Tu audio es largo, puede tardar un poco.";
-  const player=document.getElementById('player');
-  player.src=URL.createObjectURL(audioFiles[0]);
-  await player.play().catch(()=>{});
-  const audioCtx=new (window.AudioContext||window.webkitAudioContext)();
-  const source=audioCtx.createMediaElementSource(player);
-  const dest=audioCtx.createMediaStreamDestination();
-  source.connect(dest); source.connect(audioCtx.destination);
-  const canvasStream=canvas.captureStream(30);
-  const combined=new MediaStream([...canvasStream.getVideoTracks(), ...dest.stream.getAudioTracks()]);
-  let mime='video/webm;codecs=vp9,opus';
-  if(!MediaRecorder.isTypeSupported(mime)) mime='video/webm';
-  const recorder=new MediaRecorder(combined, {mimeType:mime});
-  let chunks=[];
-  recorder.ondataavailable=e=>{ if(e.data.size) chunks.push(e.data); };
-  recorder.onstop=()=>{
-    const blob=new Blob(chunks,{type:'video/webm'});
-    const url=URL.createObjectURL(blob);
-    const a=document.createElement('a');
-    a.href=url; a.download='video-instagram-pablo.mp4';
-    a.click();
-    status.textContent="✅ Listo! Descargado como video-instagram-pablo.mp4. Ese archivo SÍ lo admite Instagram, aunque el audio original te decía que no.";
-    player.pause();
-  };
-  recorder.start();
-  player.ontimeupdate=()=>{ if(player.duration) drawFrame(player.currentTime/player.duration, document.getElementById('subtitleText').value); };
-  player.onended=()=>{ recorder.stop(); };
+dlBtn.onclick = ()=>{
+  if(!textResult) return;
+  const blob = new Blob([textResult], {type:'text/plain;charset=utf-8'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = "Archivotxt1.txt";
+  document.body.appendChild(a); a.click(); a.remove();
+  statusEl.textContent = "✅ Descargado como Archivotxt1.txt en Descargas. Abrilo, copialo y pegámelo acá.";
 };
-drawFrame(0,"");
+
+copyBtn.onclick = ()=>{
+  outEl.select(); document.execCommand('copy');
+  statusEl.textContent = "✅ Texto copiado. Pegámelo acá en este chat.";
+};
 </script>
 </body>
 </html>

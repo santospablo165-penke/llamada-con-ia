@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Audio a Texto Silencioso - Pablo</title>
+<title>Dividir Audio - Pablo</title>
 <style>
 *{box-sizing:border-box;font-family:system-ui,Arial}
 body{background:#0f0f0f;color:#fff;padding:16px;margin:0}
@@ -13,154 +13,195 @@ p{color:#aaa;font-size:13px;line-height:1.4}
 button{width:100%;padding:14px;border:0;border-radius:10px;background:#0095f6;color:#fff;font-weight:800;font-size:15px;margin-top:8px}
 button:disabled{background:#444;color:#999}
 button.sec{background:#333}
-textarea{width:100%;min-height:240px;background:#111;color:#fff;border:1px solid #333;border-radius:10px;padding:10px;font-size:15px;line-height:1.6}
+input,select{width:100%;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;font-size:15px;margin-top:8px}
+textarea{width:100%;min-height:200px;background:#111;color:#fff;border:1px solid #333;border-radius:10px;padding:10px;font-size:15px;line-height:1.6}
 .bar{height:18px;background:#333;border-radius:99px;overflow:hidden;margin-top:10px}
 .fill{height:100%;width:0%;background:#0095f6;transition:width .3s}
 .ok{color:#4ade80}.warn{color:#facc15}
-input[type=file]{width:100%;margin-top:8px}
-small{color:#888}
+.part{background:#111;border:1px solid #333;border-radius:10px;padding:10px;margin-top:8px}
+.part a{color:#4ade80;font-weight:700}
 </style>
 </head>
 <body>
-<h1>Audio a Texto - Sin Sonido</h1>
-<p>Subí el MP3. La página lo lee en silencio, no lo reproduce. Te muestra el progreso de 1% a 100% y te descarga el texto como <b>Archivotxt1.txt</b></p>
+<h1>Dividir Audio Largo - Pablo</h1>
+<p>Subí tu audio, decime en cuántas partes lo querés, y te lo divide en silencio y te arma el texto.</p>
 
 <div class="card">
-<b>1. Subí tu MP3</b>
+<b>1. Subí tu audio</b>
 <input type="file" id="file" accept=".mp3,.wav,.m4a,.ogg,audio/*">
-<p id="fileInfo" class="warn">Ningún archivo. Usá el 02PabloSantos-dario.mp3</p>
+<p id="fileInfo" class="warn">Ningún archivo. Usá el 01PabloSantos-dario.mp3</p>
+<p id="duracion"></p>
 </div>
 
 <div class="card">
-<b>2. Transcribir en silencio</b>
-<button id="startBtn" disabled>TRANSCRIBIR EN SILENCIO</button>
+<b>2. ¿En cuántas partes?</b>
+<label>Ejemplo: tu audio dividido en 5 partes</label>
+<input type="number" id="partes" value="5" min="2" max="20">
+<label>O por minutos cada parte (dejá en 0 si usás partes)</label>
+<input type="number" id="minutos" value="0" min="0" max="30" placeholder="0 = usar cantidad de partes">
+<p>Si ponés 5 partes, te hace Parte 1, 2, 3, 4, 5.<br>Si ponés 3 minutos por parte, te hace partes de 3 minutos.</p>
+<button id="dividirBtn" disabled>✂️ DIVIDIR EN SILENCIO</button>
 <div class="bar"><div class="fill" id="fill"></div></div>
-<p id="pct">0% - Esperando archivo</p>
-<p id="status">Primera vez: baja el modelo Whisper (~75MB). Puede tardar unos minutos. Después va más rápido.</p>
-<textarea id="out" placeholder="Acá va a aparecer el texto..."></textarea>
-<button id="dlBtn" class="sec" disabled>⬇ DESCARGAR Archivotxt1.txt</button>
+<p id="pct">0% - Esperando</p>
+<p id="status">No se escucha nada, todo en silencio.</p>
+</div>
+
+<div class="card">
+<b>3. Partes de audio para descargar</b>
+<div id="listaPartes"><p style="color:#888">Acá van a aparecer tus partes para bajarlas.</p></div>
+</div>
+
+<div class="card">
+<b>4. Texto de todo junto</b>
+<textarea id="out" placeholder="Acá va a aparecer el texto de cada parte, una abajo de la otra..."></textarea>
+<button id="transcribirBtn" class="sec" disabled>📝 TRANSCRIBIR PARTE POR PARTE (en silencio)</button>
+<button id="dlTxtBtn" class="sec" disabled>⬇ DESCARGAR Archivotxt1.txt</button>
 <button id="copyBtn" class="sec" disabled>📋 Copiar texto para pegármelo a mí</button>
-<small>El archivo se llama por defecto Archivotxt1.txt. Si ya existe uno, el celu lo guarda como Archivotxt1 (1).txt</small>
 </div>
 
 <script type="module">
 import { pipeline, env } from "https://cdn.jsdelivr.net/npm/@xenova/transformers@2.17.2";
 env.allowLocalModels = false;
 
-let file = null;
-let textResult = "";
-const fileInput = document.getElementById('file');
-const startBtn = document.getElementById('startBtn');
-const dlBtn = document.getElementById('dlBtn');
-const copyBtn = document.getElementById('copyBtn');
-const fill = document.getElementById('fill');
-const pctEl = document.getElementById('pct');
-const statusEl = document.getElementById('status');
-const outEl = document.getElementById('out');
+let file=null, audioBuffer=null, partesAudio=[];
+const $=id=>document.getElementById(id);
+function setP(p,l){ p=Math.max(0,Math.min(100,Math.round(p))); $('fill').style.width=p+"%"; $('pct').textContent=p+"% - "+l; }
 
-function setProgress(p, label){
-  p = Math.max(0, Math.min(100, Math.round(p)));
-  fill.style.width = p + "%";
-  pctEl.textContent = p + "% - " + label;
+function bufferToWav(buffer){
+  const numCh = 1;
+  const sampleRate = 16000;
+  // Resample a 16000 si hace falta ya viene hecho en el decode, acá solo encode
+  const data = buffer.getChannelData(0);
+  const wavBuffer = new ArrayBuffer(44 + data.length*2);
+  const view = new DataView(wavBuffer);
+  function writeStr(off,str){ for(let i=0;i<str.length;i++) view.setUint8(off+i, str.charCodeAt(i)); }
+  writeStr(0,'RIFF'); view.setUint32(4,36+data.length*2,true); writeStr(8,'WAVE');
+  writeStr(12,'fmt '); view.setUint32(16,16,true); view.setUint16(20,1,true); view.setUint16(22,numCh,true);
+  view.setUint32(24,sampleRate,true); view.setUint32(28,sampleRate*2,true); view.setUint16(32,2,true); view.setUint16(34,16,true);
+  writeStr(36,'data'); view.setUint32(40,data.length*2,true);
+  let offset=44;
+  for(let i=0;i<data.length;i++){ let s=Math.max(-1,Math.min(1,data[i])); view.setInt16(offset, s<0?s*0x8000:s*0x7FFF, true); offset+=2; }
+  return new Blob([view],{type:'audio/wav'});
 }
 
-fileInput.addEventListener('change', e=>{
-  file = e.target.files[0];
-  if(!file) return;
-  document.getElementById('fileInfo').textContent = "✅ Cargado: " + file.name + " - " + (file.size/1024/1024).toFixed(1) + " MB";
-  document.getElementById('fileInfo').className = "ok";
-  startBtn.disabled = false;
-  setProgress(1, "Listo para empezar");
+$('file').addEventListener('change', async e=>{
+  file=e.target.files[0]; if(!file) return;
+  $('fileInfo').textContent="✅ Cargado: "+file.name+" - "+(file.size/1024/1024).toFixed(1)+" MB";
+  $('fileInfo').className="ok";
+  $('dividirBtn').disabled=false;
+  setP(1,"Listo");
+  // Mostrar duración sin reproducir
+  try{
+    const tmp=new (window.AudioContext||window.webkitAudioContext)();
+    const buf=await file.arrayBuffer();
+    const ab=await tmp.decodeAudioData(buf);
+    await tmp.close();
+    const mins=(ab.duration/60).toFixed(1);
+    $('duracion').textContent="⏱ Duración: "+Math.floor(ab.duration/60)+" min "+Math.floor(ab.duration%60)+" seg ("+mins+" min). Si lo dividís en 5, cada parte es de ~"+(ab.duration/5/60).toFixed(1)+" min.";
+  }catch(err){ $('duracion').textContent="No pude leer la duración, igual podés dividirlo."; }
 });
 
-startBtn.onclick = async ()=>{
+$('dividirBtn').onclick=async()=>{
   if(!file) return;
-  startBtn.disabled = true;
-  textResult = "";
-  outEl.value = "";
-  dlBtn.disabled = true; copyBtn.disabled = true;
-
+  $('dividirBtn').disabled=true;
+  setP(2,"Leyendo audio en silencio...");
+  $('status').textContent="Leyendo tu audio sin reproducirlo...";
   try{
-    setProgress(2, "Bajando modelo Whisper...");
-    statusEl.textContent = "Bajando modelo la primera vez, no cierres la página...";
+    const tmp=new (window.AudioContext||window.webkitAudioContext)();
+    const buf=await file.arrayBuffer();
+    audioBuffer=await tmp.decodeAudioData(buf);
+    await tmp.close();
 
-    const transcriber = await pipeline('automatic-speech-recognition', 'Xenova/whisper-tiny', {
-      progress_callback: (data)=>{
-        if(data.status === 'progress' && data.total){
-          const p = 2 + (data.progress / data.total) * 20;
-          setProgress(p, "Bajando modelo... " + Math.round(data.progress/1024/1024) + "MB");
-        }
+    const totalDur = audioBuffer.duration;
+    let numPartes = parseInt($('partes').value)||5;
+    let minsPorParte = parseInt($('minutos').value)||0;
+    if(minsPorParte>0){ numPartes = Math.ceil(totalDur/(minsPorParte*60)); $('partes').value=numPartes; }
+
+    const samplesPorParte = Math.floor(audioBuffer.length / numPartes);
+    partesAudio=[]; $('listaPartes').innerHTML="";
+
+    for(let i=0;i<numPartes;i++){
+      const start = i*samplesPorParte;
+      const end = (i===numPartes-1) ? audioBuffer.length : (i+1)*samplesPorParte;
+      const len = end-start;
+      // Crear buffer de esa parte
+      const ctx = new OfflineAudioContext(1, len, audioBuffer.sampleRate);
+      const partBuf = ctx.createBuffer(1, len, audioBuffer.sampleRate);
+      const srcData = audioBuffer.getChannelData(0).slice(start,end);
+      // Si es stereo, mezclar
+      if(audioBuffer.numberOfChannels>1){
+        const c2 = audioBuffer.getChannelData(1).slice(start,end);
+        for(let j=0;j<len;j++) srcData[j]=(srcData[j]+c2[j])/2;
       }
-    });
+      partBuf.copyToChannel(srcData,0);
 
-    setProgress(25, "Leyendo audio en silencio...");
-    statusEl.textContent = "Decodificando tu MP3 sin reproducirlo...";
+      const wavBlob = bufferToWav(partBuf);
+      const url = URL.createObjectURL(wavBlob);
+      partesAudio.push({index:i+1, buffer: partBuf, url, blob: wavBlob, startSec: start/audioBuffer.sampleRate});
 
-    const arrayBuffer = await file.arrayBuffer();
-    const audioCtx = new (window.AudioContext || window.webkitAudioContext)({sampleRate: 16000});
-    const audioBuffer = await audioCtx.decodeAudioData(arrayBuffer.slice(0));
-    // Mezclar a mono 16kHz
-    let channelData = audioBuffer.getChannelData(0);
-    if(audioBuffer.numberOfChannels > 1){
-      const ch1 = audioBuffer.getChannelData(1);
-      const mixed = new Float32Array(channelData.length);
-      for(let i=0;i<channelData.length;i++) mixed[i]=(channelData[i]+ch1[i])/2;
-      channelData = mixed;
+      const p = 5 + ((i+1)/numPartes)*40;
+      setP(p, `Dividiendo parte ${i+1} de ${numPartes}...`);
+
+      const div=document.createElement('div'); div.className='part';
+      div.innerHTML=`<b>Parte ${i+1} de ${numPartes}</b> - ${Math.floor(len/audioBuffer.sampleRate/60)} min ${Math.floor((len/audioBuffer.sampleRate)%60)} seg<br><a href="${url}" download="Parte${i+1}-${file.name.replace(/\.[^/.]+$/,'')}.wav">⬇ Descargar Parte ${i+1} en audio</a>`;
+      $('listaPartes').appendChild(div);
     }
-    // Resample si hace falta (simple)
-    if(audioBuffer.sampleRate !== 16000){
-      const ratio = audioBuffer.sampleRate / 16000;
-      const newLen = Math.floor(channelData.length / ratio);
-      const resampled = new Float32Array(newLen);
-      for(let i=0;i<newLen;i++) resampled[i]=channelData[Math.floor(i*ratio)];
-      channelData = resampled;
-    }
-    await audioCtx.close();
-
-    // Transcribir en pedazos de 30 segundos para no trabarse
-    const CHUNK = 16000 * 30;
-    let allText = "";
-    const totalChunks = Math.ceil(channelData.length / CHUNK);
-
-    for(let i=0;i<totalChunks;i++){
-      const chunk = channelData.slice(i*CHUNK, (i+1)*CHUNK);
-      const p = 25 + ((i+1)/totalChunks)*70;
-      setProgress(p, `Transcribiendo parte ${i+1} de ${totalChunks}...`);
-      statusEl.textContent = `Transcribiendo en silencio, parte ${i+1} de ${totalChunks}... No cierres.`;
-
-      const result = await transcriber(chunk, { language: 'spanish', task: 'transcribe', chunk_length_s: 30, stride_length_s: 5 });
-      if(result.text) allText += result.text.trim() + " ";
-      outEl.value = allText;
-    }
-
-    textResult = allText.trim();
-    outEl.value = textResult;
-    setProgress(100, "Completado");
-    statusEl.textContent = "✅ Listo. Ya podés descargar Archivotxt1.txt o copiarlo.";
-    dlBtn.disabled = false; copyBtn.disabled = false; startBtn.disabled = false;
-
+    setP(50,"Dividido. Ya podés bajar cada parte o transcribir todo.");
+    $('status').textContent=`✅ Dividido en ${numPartes} partes. Ahora podés bajar cada audio por separado o transcribir todo junto.`;
+    $('transcribirBtn').disabled=false;
+    $('dividirBtn').disabled=false;
   }catch(err){
-    console.error(err);
-    statusEl.textContent = "Error: " + err.message + " - Probá en Chrome, con internet, y con el MP3 02PabloSantos-dario.mp3";
-    setProgress(0, "Error");
-    startBtn.disabled = false;
+    $('status').textContent="Error al dividir: "+err.message;
+    $('dividirBtn').disabled=false;
   }
 };
 
-dlBtn.onclick = ()=>{
-  if(!textResult) return;
-  const blob = new Blob([textResult], {type:'text/plain;charset=utf-8'});
-  const a = document.createElement('a');
-  a.href = URL.createObjectURL(blob);
-  a.download = "Archivotxt1.txt";
-  document.body.appendChild(a); a.click(); a.remove();
-  statusEl.textContent = "✅ Descargado como Archivotxt1.txt en Descargas. Abrilo, copialo y pegámelo acá.";
+$('transcribirBtn').onclick=async()=>{
+  if(!partesAudio.length) return;
+  $('transcribirBtn').disabled=true;
+  let all="";
+  try{
+    setP(52,"Bajando modelo Whisper...");
+    $('status').textContent="Bajando modelo la primera vez, después transcribe parte por parte...";
+    const transcriber = await pipeline('automatic-speech-recognition','Xenova/whisper-tiny',{
+      progress_callback:(d)=>{ if(d.status==='progress'&&d.total){ setP(52+(d.progress/d.total)*8,"Bajando modelo..."); } }
+    });
+    for(let i=0;i<partesAudio.length;i++){
+      const part = partesAudio[i];
+      setP(60+((i+1)/partesAudio.length)*35, `Transcribiendo parte ${i+1} de ${partesAudio.length}...`);
+      $('status').textContent=`Transcribiendo parte ${i+1} de ${partesAudio.length} en silencio... No minimices Chrome.`;
+      // Convertir a 16kHz para whisper
+      let data = part.buffer.getChannelData(0);
+      if(part.buffer.sampleRate!==16000){
+        const off=new OfflineAudioContext(1, Math.floor(data.length*16000/part.buffer.sampleRate), 16000);
+        const src=off.createBufferSource(); src.buffer=part.buffer; src.connect(off.destination); src.start();
+        const ren=await off.startRendering(); data=ren.getChannelData(0);
+      }
+      // Transcribir en sub-pedazos de 30 seg dentro de la parte para que no se trabe
+      const CH=16000*30; const totalSub=Math.ceil(data.length/CH); let txtPart="";
+      for(let j=0;j<totalSub;j++){
+        const chunk=data.slice(j*CH,(j+1)*CH);
+        const r=await transcriber(chunk,{language:'spanish',task:'transcribe',chunk_length_s:30,stride_length_s:5});
+        if(r.text) txtPart+=r.text.trim()+" ";
+      }
+      all+=`--- PARTE ${i+1} ---\n${txtPart.trim()}\n\n`;
+      $('out').value=all;
+      localStorage.setItem('pablo_texto_dividido', all);
+    }
+    setP(100,"Completado");
+    $('status').textContent="✅ Listo todo. Descargá Archivotxt1.txt";
+    $('dlTxtBtn').disabled=false; $('copyBtn').disabled=false;
+  }catch(err){ $('status').textContent="Error transcribiendo: "+err.message; }
+  $('transcribirBtn').disabled=false;
 };
 
-copyBtn.onclick = ()=>{
-  outEl.select(); document.execCommand('copy');
-  statusEl.textContent = "✅ Texto copiado. Pegámelo acá en este chat.";
+$('dlTxtBtn').onclick=()=>{
+  const txt=$('out').value; if(!txt) return;
+  const blob=new Blob([txt],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download="Archivotxt1.txt"; document.body.appendChild(a); a.click(); a.remove();
+  $('status').textContent="✅ Descargado como Archivotxt1.txt en Descargas";
 };
+$('copyBtn').onclick=()=>{ $('out').select(); document.execCommand('copy'); $('status').textContent="✅ Copiado. Pegámelo acá."; };
 </script>
 </body>
 </html>

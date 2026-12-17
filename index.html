@@ -3,146 +3,81 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Dividir Audio - Pablo Final</title>
+<title>Editor de Fotos - Pablo</title>
 <style>
 *{box-sizing:border-box;font-family:system-ui,Arial}
-body{background:#0f0f0f;color:#fff;padding:16px;margin:0}
-h1{font-size:19px;margin:0}
-p{color:#aaa;font-size:13px;line-height:1.4}
-.card{background:#1c1c1c;border-radius:14px;padding:14px;margin-top:12px}
-button{width:100%;padding:14px;border:0;border-radius:10px;background:#0095f6;color:#fff;font-weight:800;font-size:15px;margin-top:8px}
-button:disabled{background:#444;color:#999}
-button.green{background:#22c55e}
-input{width:100%;padding:12px;border-radius:10px;border:1px solid #333;background:#111;color:#fff;font-size:15px;margin-top:8px}
-.bar{height:18px;background:#333;border-radius:99px;overflow:hidden;margin-top:10px}
-.fill{height:100%;width:0%;background:#0095f6;transition:width .3s}
-.part{background:#111;border:1px solid #333;border-radius:10px;padding:10px;margin-top:8px}
-.part a{color:#4ade80;font-weight:700}
-.ok{color:#4ade80}.warn{color:#facc15}
-audio{width:100%;margin-top:6px}
+body{background:#0f0f0f;color:#fff;margin:0;padding:16px;max-width:600px;margin:auto}
+h1{font-size:20px;text-align:center}
+p{color:#aaa;font-size:13px;text-align:center}
+.card{background:#1c1c1c;border-radius:16px;padding:16px;margin-top:16px}
+input[type=file]{width:100%;padding:12px;background:#111;color:#fff;border:1px dashed #444;border-radius:10px}
+img{width:100%;border-radius:12px;margin-top:12px;display:none;max-height:400px;object-fit:contain;background:#000}
+label{font-size:13px;color:#ccc;display:block;margin-top:12px}
+input[type=range]{width:100%}
+.botones{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+button{flex:1;padding:12px;border:0;border-radius:10px;background:#0095f6;color:#fff;font-weight:700}
+button.gris{background:#333}
+a{display:block;text-align:center;margin-top:12px;color:#0095f6;font-weight:700;text-decoration:none}
 </style>
 </head>
 <body>
-<h1>Dividir Audio - Pablo Final</h1>
-<p>Sonido normal, sin león. Una sola descarga con todo junto.</p>
+
+<h1>📸 Editor de Fotos</h1>
+<p>Subí una foto, probá los estilos y descargala.</p>
 
 <div class="card">
-<b>1. Subí tu audio</b>
-<input type="file" id="file" accept=".mp3,.wav,.m4a,.ogg,audio/*">
-<p id="fileInfo" class="warn">Ningún archivo</p>
-<p id="duracion"></p>
+<input type="file" id="subir" accept="image/*">
+<img id="foto" alt="Tu foto">
 </div>
 
 <div class="card">
-<b>2. ¿En cuántas partes?</b>
-<input type="number" id="partes" value="5" min="2" max="20">
-<button id="dividirBtn" disabled>✂️ DIVIDIR EN SILENCIO</button>
-<div class="bar"><div class="fill" id="fill"></div></div>
-<p id="pct">0% - Esperando</p>
-<p id="status">No se escucha nada al dividir.</p>
+<label>Brillo</label>
+<input type="range" id="brillo" min="50" max="150" value="100">
+<label>Contraste</label>
+<input type="range" id="contraste" min="50" max="150" value="100">
+<label>Color</label>
+<input type="range" id="color" min="0" max="200" value="100">
+
+<div class="botones">
+<button onclick="ponerFiltro('none')">Original</button>
+<button onclick="ponerFiltro('grayscale(100%)')">Blanco y Negro</button>
+<button onclick="ponerFiltro('sepia(100%)')">Sepia</button>
+<button class="gris" onclick="ponerFiltro('contrast(130%) saturate(160%)')">Estilo Dibujo</button>
 </div>
 
-<div class="card">
-<b>3. Partes con tu voz normal</b>
-<div id="lista"><p style="color:#888">Acá van a aparecer tus partes.</p></div>
+<a id="descargar" href="#" download="mi-foto-editada.png">⬇ Descargar foto editada</a>
 </div>
 
-<div class="card">
-<b>4. Descargar todo junto</b>
-<p>Chrome bloquea bajar 5 archivos seguidos. Por eso se baja todo en 1 solo ZIP.</p>
-<button id="zipBtn" class="green" disabled>⬇ DESCARGAR TODAS JUNTAS (ZIP)</button>
-<p id="zipStatus"></p>
-</div>
-
-<script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
 <script>
-let file=null;
-let partesGuardadas=[];
-const $=id=>document.getElementById(id);
-function setP(p,l){ p=Math.max(0,Math.min(100,Math.round(p))); $('fill').style.width=p+"%"; $('pct').textContent=p+"% - "+l; }
+const subir = document.getElementById('subir');
+const foto = document.getElementById('foto');
+const brillo = document.getElementById('brillo');
+const contraste = document.getElementById('contraste');
+const color = document.getElementById('color');
+const descargar = document.getElementById('descargar');
+let filtroActual = 'none';
 
-// CORRECCIÓN LEÓN: usa la velocidad real de tu audio, no 16000 fijo
-function bufferToWav(buffer){
-  const sampleRate = buffer.sampleRate;
-  const numCh = buffer.numberOfChannels;
-  const dataL = buffer.getChannelData(0);
-  const dataR = numCh>1 ? buffer.getChannelData(1) : null;
-  const wavBuffer = new ArrayBuffer(44 + dataL.length*2*numCh);
-  const view = new DataView(wavBuffer);
-  function wStr(o,s){ for(let i=0;i<s.length;i++) view.setUint8(o+i,s.charCodeAt(i)); }
-  wStr(0,'RIFF'); view.setUint32(4,36+dataL.length*2*numCh,true); wStr(8,'WAVE');
-  wStr(12,'fmt '); view.setUint32(16,16,true); view.setUint16(20,1,true); view.setUint16(22,numCh,true);
-  view.setUint32(24,sampleRate,true); view.setUint32(28,sampleRate*2*numCh,true); view.setUint16(32,2*numCh,true); view.setUint16(34,16,true);
-  wStr(36,'data'); view.setUint32(40,dataL.length*2*numCh,true);
-  let off=44;
-  for(let i=0;i<dataL.length;i++){
-    let s1=Math.max(-1,Math.min(1,dataL[i])); view.setInt16(off, s1<0?s1*0x8000:s1*0x7FFF, true); off+=2;
-    if(dataR){ let s2=Math.max(-1,Math.min(1,dataR[i])); view.setInt16(off, s2<0?s2*0x8000:s2*0x7FFF, true); off+=2; }
-  }
-  return new Blob([view],{type:'audio/wav'});
-}
-
-$('file').addEventListener('change', async e=>{
-  file=e.target.files[0]; if(!file) return;
-  $('fileInfo').textContent="✅ Cargado: "+file.name;
-  $('fileInfo').className="ok";
-  $('dividirBtn').disabled=false; setP(1,"Listo");
-  try{
-    const tmp=new (window.AudioContext||window.webkitAudioContext)();
-    const ab=await tmp.decodeAudioData(await file.arrayBuffer());
-    await tmp.close();
-    $('duracion').textContent=`⏱ Duración: ${Math.floor(ab.duration/60)} min ${Math.floor(ab.duration%60)} seg - Velocidad: ${ab.sampleRate}Hz`;
-  }catch(err){}
+subir.addEventListener('change', (e) => {
+  const archivo = e.target.files[0];
+  if(!archivo) return;
+  const url = URL.createObjectURL(archivo);
+  foto.src = url;
+  foto.style.display = 'block';
+  descargar.href = url;
 });
 
-$('dividirBtn').onclick=async()=>{
-  if(!file) return;
-  $('dividirBtn').disabled=true; $('lista').innerHTML=""; partesGuardadas=[]; $('zipBtn').disabled=true;
-  setP(5,"Leyendo audio...");
-  $('status').textContent="Leyendo en silencio...";
-  try{
-    const tmp=new (window.AudioContext||window.webkitAudioContext)();
-    const audioBuffer=await tmp.decodeAudioData(await file.arrayBuffer());
-    await tmp.close();
-    const numPartes=parseInt($('partes').value)||5;
-    const porParte=Math.floor(audioBuffer.length/numPartes);
-    for(let i=0;i<numPartes;i++){
-      const start=i*porParte; const end=(i===numPartes-1)?audioBuffer.length:(i+1)*porParte;
-      const len=end-start;
-      const ctx=new OfflineAudioContext(audioBuffer.numberOfChannels, len, audioBuffer.sampleRate);
-      const partBuf=ctx.createBuffer(audioBuffer.numberOfChannels, len, audioBuffer.sampleRate);
-      for(let ch=0;ch<audioBuffer.numberOfChannels;ch++){
-        partBuf.copyToChannel(audioBuffer.getChannelData(ch).slice(start,end), ch);
-      }
-      const blob=bufferToWav(partBuf);
-      const url=URL.createObjectURL(blob);
-      const nombre=`Parte${i+1}.wav`;
-      partesGuardadas.push({nombre, blob});
-      setP(10+((i+1)/numPartes)*80, `Dividiendo parte ${i+1} de ${numPartes}...`);
-      const div=document.createElement('div'); div.className='part';
-      div.innerHTML=`<b>Parte ${i+1} de ${numPartes}</b> - ${Math.floor(len/audioBuffer.sampleRate/60)} min ${Math.floor((len/audioBuffer.sampleRate)%60)} seg - Voz normal<br><audio controls src="${url}"></audio>`;
-      $('lista').appendChild(div);
-    }
-    setP(100,"Listo");
-    $('status').textContent="✅ Listo. Escuchá la Parte 1 acá mismo, ya es tu voz normal.";
-    $('dividirBtn').disabled=false; $('zipBtn').disabled=false;
-  }catch(err){ $('status').textContent="Error: "+err.message; $('dividirBtn').disabled=false; }
-};
+function actualizar(){
+  foto.style.filter = `brightness(${brillo.value}%) contrast(${contraste.value}%) saturate(${color.value}%) ${filtroActual}`;
+}
 
-$('zipBtn').onclick=async()=>{
-  if(!partesGuardadas.length) return;
-  $('zipStatus').textContent="Armando ZIP... esperá 10 segundos, no toques nada.";
-  try{
-    const zip=new JSZip();
-    partesGuardadas.forEach(p=> zip.file(p.nombre, p.blob));
-    const zipBlob=await zip.generateAsync({type:'blob'});
-    const url=URL.createObjectURL(zipBlob);
-    const a=document.createElement('a');
-    a.href=url; a.download="AudiosDivididos-Pablo.zip";
-    document.body.appendChild(a); a.click(); a.remove();
-    $('zipStatus').textContent="✅ Bajado. Andá a Descargas y abrí AudiosDivididos-Pablo.zip, adentro están Parte 1 a 5.";
-  }catch(err){ $('zipStatus').textContent="Error ZIP: "+err.message; }
-};
+function ponerFiltro(f){
+  filtroActual = f;
+  actualizar();
+}
+
+brillo.addEventListener('input', actualizar);
+contraste.addEventListener('input', actualizar);
+color.addEventListener('input', actualizar);
 </script>
 </body>
 </html>
